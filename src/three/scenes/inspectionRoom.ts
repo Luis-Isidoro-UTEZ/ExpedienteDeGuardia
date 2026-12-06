@@ -230,7 +230,7 @@ function createDossierTexture(
   canvas.height = 360;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#c9a56b";
+    ctx.fillStyle = "#b89254";
     ctx.fillRect(0, 0, 512, 360);
     ctx.strokeStyle = "#8a6d3e";
     ctx.lineWidth = 8;
@@ -242,7 +242,7 @@ function createDossierTexture(
     ctx.font = "bold 34px system-ui, sans-serif";
     ctx.fillText(code, 54, 83);
 
-    ctx.fillStyle = "#231a10";
+    ctx.fillStyle = "#121b16";
     ctx.font = "bold 24px system-ui, sans-serif";
     ctx.fillText(title.toUpperCase(), 38, 146);
 
@@ -503,20 +503,20 @@ export function mountInspectionRoom(
 
   const deskSpot = new THREE.SpotLight(
     "#ffbe6b",
-    9.5,
+    4.2,
     6.5,
     Math.PI / 3.4,
-    0.6,
+    0.72,
     1.3,
   );
-  deskSpot.position.set(-0.62, 1.38, 0.05);
-  deskSpot.target.position.set(-0.08, 0.78, 0.02);
+  deskSpot.position.set(-0.68, 1.36, 0.14);
+  deskSpot.target.position.set(-0.36, 0.77, 0.16);
 
-  const lampFill = new THREE.PointLight("#ffad4f", 2.2, 3.2, 1.4);
-  lampFill.position.set(-0.56, 1.24, 0.08);
+  const lampFill = new THREE.PointLight("#ffad4f", 0.85, 3.2, 1.4);
+  lampFill.position.set(-0.66, 1.24, 0.14);
 
-  const screenGlow = new THREE.PointLight("#76e4ad", 0.9, 2.1, 1.4);
-  screenGlow.position.set(0.06, 1.08, 0.2);
+  const screenGlow = new THREE.PointLight("#76e4ad", 0.55, 2.1, 1.4);
+  screenGlow.position.set(0.06, 0.96, 0.22);
 
   scene.add(
     hemiLight,
@@ -600,12 +600,12 @@ export function mountInspectionRoom(
     new THREE.BoxGeometry(1.16, 0.74, 0.05),
     new THREE.MeshStandardMaterial({ color: "#2b2017", roughness: 0.8 }),
   );
-  bulletinFrame.position.set(-0.76, 1.46, -0.84);
+  bulletinFrame.position.set(-0.7, 1.58, -0.84);
   const bulletinSurface = new THREE.Mesh(
     new THREE.PlaneGeometry(1.06, 0.64),
     new THREE.MeshStandardMaterial({ map: bulletinTex, roughness: 0.9 }),
   );
-  bulletinSurface.position.set(-0.76, 1.46, -0.81);
+  bulletinSurface.position.set(-0.7, 1.58, -0.81);
   scene.add(bulletinFrame, bulletinSurface);
 
   // Reloj de pared marcando las 19:20
@@ -745,7 +745,7 @@ export function mountInspectionRoom(
   );
   lampBulb.position.set(0.24, 0.47, 0.05);
   lampGroup.add(lampBase, lampArmLower, lampArmUpper, lampShade, lampBulb);
-  lampGroup.position.set(-0.78, 0.76, -0.04);
+  lampGroup.position.set(-0.88, 0.76, 0.06);
   scene.add(lampGroup);
 
   // Expediente físico legible (EXP. U2-05)
@@ -767,7 +767,11 @@ export function mountInspectionRoom(
   folderPaper.position.set(0.01, 0.009, 0.01);
   const folderCover = new THREE.Mesh(
     new THREE.BoxGeometry(0.32, 0.008, 0.24),
-    new THREE.MeshStandardMaterial({ map: dossierTex, roughness: 0.85 }),
+    new THREE.MeshStandardMaterial({
+      map: dossierTex,
+      roughness: 0.96,
+      metalness: 0,
+    }),
   );
   folderCover.position.set(0, 0.016, 0);
   dossierGroup.add(folderBack, folderPaper, folderCover);
@@ -907,13 +911,8 @@ export function mountInspectionRoom(
   );
   monitorHousing.position.set(0, 0.35, 0);
 
-  const screenMat = new THREE.MeshStandardMaterial({
+  const screenMat = new THREE.MeshBasicMaterial({
     map: terminalTexture,
-    emissiveMap: terminalTexture,
-    emissive: new THREE.Color("#ffffff"),
-    emissiveIntensity: 0.88,
-    roughness: 0.24,
-    metalness: 0.04,
   });
   const monitorScreen = new THREE.Mesh(
     new THREE.PlaneGeometry(0.64, 0.4),
@@ -946,8 +945,6 @@ export function mountInspectionRoom(
         ? 0.2
         : 0.06;
     bezelMat.emissive.set(terminalState.inspected ? "#75521d" : "#295c46");
-    screenMat.emissiveIntensity =
-      terminalState.hovered || terminalState.inspected ? 0.98 : 0.88;
   };
 
   const soundCue: SoundCue = createSoundCue({

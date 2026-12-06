@@ -355,6 +355,13 @@ blockquote p:last-child,
   color: var(--text-muted);
 }
 
+.scene-metrics {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 /* Ficha textual equivalente de terminal */
 .terminal-card {
   padding: 1rem 1.1rem;

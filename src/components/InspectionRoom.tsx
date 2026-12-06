@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { Evidence } from "../game/types";
 import type {
   InspectionRoomController,
+  SceneMetrics,
   TerminalScreenContent,
 } from "../three/scenes/inspectionRoom";
 import EvidencePanel from "./EvidencePanel";
@@ -33,6 +34,7 @@ export default function InspectionRoom({
   const [detectedId, setDetectedId] = useState<string | null>(null);
   const [showTextPanel, setShowTextPanel] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [metrics, setMetrics] = useState<SceneMetrics | null>(null);
 
   const confirmEvidence = useCallback(
     (evidenceId: string) => {
@@ -74,6 +76,9 @@ export default function InspectionRoom({
             setStatus(
               "Captura ampliada. Revisa la notificación al pie de la pantalla y registra la pista.",
             );
+          },
+          onMetrics: (nextMetrics) => {
+            if (mounted) setMetrics(nextMetrics);
           },
         });
         controllerRef.current = controller;
@@ -219,6 +224,13 @@ export default function InspectionRoom({
         <p class="hint-text">
           Sugerencia: haz clic directamente sobre la pantalla de Caja 02 para
           acercar la captura o usa «Ver ficha textual equivalente» con teclado.
+        </p>
+      )}
+
+      {metrics && (
+        <p class="scene-metrics">
+          Rendimiento 3D: {metrics.triangles.toLocaleString("es-MX")} triángulos
+          activos · {metrics.calls} llamadas de dibujo
         </p>
       )}
     </div>

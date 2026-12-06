@@ -6,7 +6,7 @@ La escena 3D utiliza **geometría procedimental** de Three.js, texturas generada
 
 ## Recursos de terceros en `public/`
 
-No hay archivos binarios de terceros incorporados en `public/`.
+No hay archivos binarios de terceros incorporados en `public/`. El icono del sitio ([`public/favicon.svg`](public/favicon.svg)) es obra original del proyecto.
 
 ## Dependencias de desarrollo y ejecución
 
