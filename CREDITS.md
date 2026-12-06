@@ -1,6 +1,14 @@
 # Créditos de Expediente de guardia
 
-La prueba técnica usa geometría procedimental y tipografía del sistema. Las licencias de la obra original se formalizarán antes de su entrega final.
+La escena 3D utiliza **geometría procedimental** de Three.js, texturas generadas dinámicamente en cliente (`CanvasTexture`), tipografía del sistema y un **tono breve sintetizado mediante Web Audio API**, sin archivos binarios de terceros en `public/`.
+
+> **Nota sobre recursos externos evaluados (2026-12-06):** Se consultaron las fichas oficiales CC0 de Kenney ([Interface Sounds](https://kenney.nl/assets/interface-sounds) y [Furniture Kit](https://kenney.nl/assets/furniture-kit)), pero su endpoint de descarga (`/download-link/`) respondió `HTTP 403`. Conforme al criterio de no eludir bloqueos de descarga y privilegiar geometría y sonido propios a `$0 MXN`, la Fase 4 se construyó al 100 % con recursos procedimentales y Web Audio API.
+
+## Recursos de terceros en `public/`
+
+No hay archivos binarios de terceros incorporados en `public/`.
+
+## Dependencias de desarrollo y ejecución
 
 | Dependencia directa                                                                             | Versión instalada | Licencia declarada |
 | ----------------------------------------------------------------------------------------------- | ----------------- | ------------------ |
@@ -13,4 +21,4 @@ La prueba técnica usa geometría procedimental y tipografía del sistema. Las l
 | [Tipos de Three.js](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/three) | 0.183.1           | MIT                |
 | [TypeScript](https://github.com/microsoft/TypeScript)                                           | 5.9.3             | Apache-2.0         |
 
-Se conservan los avisos incluidos en los paquetes y los comentarios de licencia en el código distribuido. El lockfile registra las dependencias transitivas.
+Se conservan los avisos incluidos en los paquetes y los comentarios de licencia en el código distribuido. El lockfile registra las dependencias transitivas. Las licencias finales de la obra original se formalizarán antes de su entrega definitiva.
