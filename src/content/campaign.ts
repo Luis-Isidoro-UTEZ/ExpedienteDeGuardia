@@ -1,0 +1,139 @@
+import type { Question, Unit } from "../game/types";
+import type { TerminalScreenContent } from "../three/scenes/inspectionRoom";
+import { questions } from "./bank";
+
+export const speakers = {
+  Mar: { name: "Mar", role: "Supervisora de tienda", portrait: "/art/mar.png" },
+  Inés: { name: "Inés", role: "Soporte técnico", portrait: "/art/ines.png" },
+  Clienta: {
+    name: "Clienta",
+    role: "Llamada entrante",
+    portrait: "/art/llamada.png",
+  },
+  Vecina: {
+    name: "Vecina",
+    role: "Llamada entrante",
+    portrait: "/art/llamada.png",
+  },
+};
+
+export type Speaker = (typeof speakers)[keyof typeof speakers];
+
+export function speakerFor(question: Question): Speaker {
+  const name = question.testimony.split(" — ").at(-1)?.split(",")[0];
+  return speakers[name as keyof typeof speakers] ?? speakers.Mar;
+}
+
+export interface Dossier {
+  unit: Unit;
+  title: string;
+  time: string;
+  opening: string;
+  handoff: string;
+  evidenceId: Question["id"];
+  terminal: TerminalScreenContent;
+  questions: Question[];
+}
+
+const briefs: Omit<Dossier, "questions">[] = [
+  {
+    unit: 1,
+    title: "El reporte silenciado",
+    time: "19:12",
+    opening:
+      "La primera llamada del turno llega desde el piso de ventas. Mar te pide revisar el historial antes del relevo.",
+    handoff:
+      "La bitácora de moderación queda bajo resguardo. Caja 02 llama por un cargo repetido.",
+    evidenceId: "U1-05",
+    terminal: {
+      header: "BITÁCORA DE MODERACIÓN",
+      subheader: "CANAL INTERNO · EXTRACTO DEL INCIDENTE",
+      charges: [
+        "TURNO 1 · APODO EN EL CHAT DEL EQUIPO",
+        "TURNOS 2 Y 3 · EL APODO SE REPITE",
+      ],
+      thirdPartyAlert:
+        "SOLICITUD REGISTRADA: La cajera pidió que dejaran de usarlo.",
+    },
+  },
+  {
+    unit: 2,
+    title: "La captura completa",
+    time: "19:20",
+    opening:
+      "Mar necesita comprobar el cargo antes de liberar Caja 02. Hay una captura lista para enviar.",
+    handoff:
+      "Caja conserva su comprobante. Inés advierte que las horas del respaldo y la terminal no coinciden.",
+    evidenceId: "U2-05",
+    terminal: {
+      header: "CAJA 02 · CORTE DE GUARDIA · FOLIO #4821",
+      subheader: "CAPTURA DE LA TERMINAL",
+      charges: [
+        "19:14  CARGO TARJETA **** 3910  $840.00 MXN",
+        "19:14  CARGO TARJETA **** 3910  $840.00 MXN",
+      ],
+      thirdPartyAlert:
+        "AVISO: Sofía M. · Tel. 777-019-4821 · Pedido #4815 (sin relación)",
+    },
+  },
+  {
+    unit: 3,
+    title: "El cobro duplicado",
+    time: "19:37",
+    opening:
+      "En el respaldo hay un hueco. Antes de atribuirlo a quien estaba de turno, Inés te pide comparar los registros.",
+    handoff:
+      "La diferencia de horas queda documentada. Falta saber qué sucedió con los reclamos que pasaron por el filtro.",
+    evidenceId: "U3-05",
+    terminal: {
+      header: "RECONSTRUCCIÓN DEL HISTORIAL",
+      subheader: "CAJA 02 · MISMO FOLIO",
+      charges: ["18:20 · COPIA DE RESPALDO", "19:20 · RELOJ LOCAL DE CAJA"],
+      thirdPartyAlert:
+        "DESFASE OBSERVADO: 60 MIN. Se registró una pérdida de corriente.",
+    },
+  },
+  {
+    unit: 4,
+    title: "El filtro de reembolsos",
+    time: "20:04",
+    opening:
+      "Mar trae el resultado del filtro: 90 % de aciertos. La terminal guarda el desglose que verá el siguiente turno.",
+    handoff:
+      "El próximo turno recibe tu bitácora con las pruebas y las decisiones de los cuatro expedientes.",
+    evidenceId: "U4-08",
+    terminal: {
+      header: "VALIDACIÓN DEL FILTRO DE REEMBOLSOS",
+      subheader: "MUESTRA · COMPROBANTES VÁLIDOS",
+      charges: [
+        "IMPRESOS · 2 RECHAZOS DE 100",
+        "MANUSCRITOS · 8 RECHAZOS DE 20",
+      ],
+      thirdPartyAlert:
+        "El promedio agrupa dos tipos de recibos con resultados distintos.",
+    },
+  },
+];
+
+export const campaign = briefs.map((brief): Dossier => {
+  const unitQuestions = questions.filter(
+    (question) => question.unit === brief.unit,
+  );
+  const anchor = unitQuestions.find(
+    (question) => question.id === brief.evidenceId,
+  );
+  if (!anchor?.evidence)
+    throw new Error(`Falta la pista de ${brief.evidenceId}`);
+  return {
+    ...brief,
+    questions: [
+      anchor,
+      ...unitQuestions.filter((question) => question !== anchor),
+    ],
+  };
+});
+
+export const demoDossier: Dossier = {
+  ...campaign[1],
+  questions: [campaign[1].questions[0]],
+};

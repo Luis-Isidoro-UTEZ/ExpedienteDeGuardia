@@ -1,0 +1,26 @@
+---
+import record from "../../CREDITS.md?raw";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const dependencies =
+  record
+    .split("## Dependencias")[1]
+    ?.split("\n")
+    .filter((line) => line.startsWith("| ["))
+    .map((line) => {
+      const [, label, version, license] = line
+        .split("|")
+        .map((cell) => cell.trim());
+      const link = /\[(.+)\]\((.+)\)/.exec(label);
+      return { name: link?.[1] ?? label, href: link?.[2], version, license };
+    }) ?? [];
+---
+<BaseLayout title="Créditos · Expediente de guardia">
+  <a class="back-link" href="/">‹ Menú</a>
+  <h1>Créditos</h1>
+  <p>Proyecto académico de Luis Isidoro para Ética y Legislación en las TI.</p>
+  <p>El equipo del proyecto creó la ilustración de portada, los retratos de Mar e Inés y la ficha de llamada. La geometría, las texturas de la sala y el tono de la terminal se generan en el navegador.</p>
+  <h2>Software</h2>
+  <ul>{dependencies.map(({ name, href, version, license }) => <li><a href={href}>{name}</a> {version} · {license}</li>)}</ul>
+  <p>La licencia final de la obra original está pendiente de formalización.</p>
+</BaseLayout>

@@ -1,30 +1,8 @@
 ---
 import GameApp from "../components/GameApp";
-import { questionPath } from "../content/bank";
-import { demoMeta, demoQuestion } from "../game/demo";
+import { demoDossier } from "../content/campaign";
 import BaseLayout from "../layouts/BaseLayout.astro";
-
-const teacherCardUrl = questionPath(demoQuestion);
 ---
-
-<BaseLayout title={`${demoQuestion.title} · Expediente de guardia`}>
-  <header class="page-header">
-    <a class="back-link" href="/">Volver al menú</a>
-    <p class="eyebrow">
-      Unidad {demoQuestion.unit} · Expediente {demoQuestion.id} · Demostración
-    </p>
-    <h1>{demoQuestion.title}</h1>
-  </header>
-
-  <GameApp question={demoQuestion} meta={demoMeta} client:load />
-
-  <noscript>
-    <p class="status-banner">
-      La demostración interactiva requiere JavaScript.{" "}
-      <a href={teacherCardUrl}>
-        Consultar el expediente {demoQuestion.id} en texto completo
-      </a>
-      .
-    </p>
-  </noscript>
+<BaseLayout title="Demostración · Expediente de guardia" immersive>
+  <GameApp dossiers={[demoDossier]} demo client:load />
 </BaseLayout>

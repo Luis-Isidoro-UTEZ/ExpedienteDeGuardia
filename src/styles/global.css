@@ -545,3 +545,361 @@ summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Presentación de campaña y portada. Las fichas conservan su lectura estática. */
+.immersive {
+  --ink: #0b1417;
+  --accent-mint-soft: #b8e4ce;
+  --line: #6f8f825c;
+  --brass: #edbc77;
+  background: var(--ink);
+}
+
+.immersive main {
+  max-width: none;
+  padding: 0;
+}
+
+.title-screen {
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  position: relative;
+  isolation: isolate;
+  padding: clamp(2rem, 6vw, 7rem);
+  background: #131e23 url("/art/guardia.png") 56% center / cover no-repeat;
+}
+
+.title-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #081012a6 0%, transparent 45%),
+    linear-gradient(
+      90deg,
+      #081012 0%,
+      #081012f2 21%,
+      #081012ba 42%,
+      #08101222 73%
+    );
+}
+
+.title-content {
+  max-width: 44rem;
+}
+
+.title-eyebrow,
+.game-location span,
+.game-counter {
+  font:
+    600 0.75rem / 1.5 ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  color: var(--brass);
+}
+
+.title-eyebrow span {
+  padding-inline: 0.35rem;
+  font-size: 0.65rem;
+}
+
+.title-content h1 {
+  font:
+    500 clamp(3.5rem, 9vw, 8.5rem) / 0.83 Georgia,
+    serif;
+  letter-spacing: -0.074em;
+  margin: 1.1rem 0 1.5rem;
+  color: #f6eedc;
+}
+
+.title-content h1 em {
+  font-weight: 400;
+  color: var(--brass);
+}
+
+.title-premise {
+  max-width: 28rem;
+  line-height: 1.55;
+  color: #ccdad6;
+  margin-bottom: 2rem;
+}
+
+.game-menu {
+  display: grid;
+  max-width: 25rem;
+  gap: 0.5rem;
+}
+
+.game-menu a {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.85rem 1.15rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  background: #122025ed;
+  color: #e8eee6;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.game-menu a:hover,
+.game-menu a:focus-visible {
+  border-left-color: var(--brass);
+  background: #263d42;
+}
+
+.game-menu .menu-primary {
+  background: var(--brass);
+  color: #111813;
+  border-color: var(--brass);
+}
+
+.game-menu .menu-primary:hover {
+  background: #ffd392;
+  color: #111813;
+}
+
+.menu-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.2rem;
+  margin-top: 1.35rem;
+}
+
+.menu-info > a:any-link,
+.game-top > a:any-link {
+  color: #d4e1d8;
+  font-size: 0.88rem;
+}
+
+.game-shell {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100svh;
+  height: 100svh;
+  overflow: hidden;
+  background: #182225 url("/art/guardia.png") center / cover no-repeat;
+}
+
+.room-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  z-index: -2;
+}
+
+.game-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    #071015d9 0%,
+    transparent 26%,
+    transparent 44%,
+    #071015cf
+  );
+}
+
+.game-top {
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(0.4rem, 3vw, 2rem);
+  padding: 0.75rem clamp(0.7rem, 4vw, 3.5rem);
+  border-bottom: 1px solid var(--line);
+  background: #0b1519e8;
+  z-index: 1;
+}
+
+.game-location {
+  display: grid;
+  gap: 0.15rem;
+  text-align: center;
+}
+
+.game-location strong {
+  font-family: Georgia, serif;
+  font-size: clamp(1rem, 2.5vw, 1.35rem);
+}
+
+.game-overlay,
+.inspection-hud {
+  grid-row: 2;
+  grid-column: 1;
+  align-self: end;
+  justify-self: center;
+  width: min(62rem, calc(100% - 2rem));
+  max-height: 100%;
+  overflow: auto;
+  margin-bottom: min(3vh, 1rem);
+  padding: clamp(0.9rem, 2.5vw, 1.65rem);
+  background: #0d1b20f5;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--brass);
+  box-shadow: 0 16px 45px #0007;
+  scrollbar-color: #789081 #102126;
+}
+
+.game-overlay {
+  max-height: min(100% - 1rem, 63svh);
+}
+
+.game-overlay h1 {
+  font-family: Georgia, serif;
+  font-weight: 500;
+  color: #f5ead6;
+}
+
+.visual-dialogue {
+  display: grid;
+  grid-template-columns: minmax(6rem, 10rem) 1fr;
+  gap: clamp(0.8rem, 3vw, 1.75rem);
+  align-items: end;
+}
+
+.visual-dialogue .speaker-card {
+  align-items: start;
+  flex-direction: column;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+.visual-dialogue .speaker-badge {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+
+.scene-opening,
+.scene-facts {
+  color: #cbdad5;
+  line-height: 1.45;
+  margin-bottom: 0.5rem;
+}
+
+.scene-opening {
+  color: #f1cd99;
+  font-size: 0.86rem;
+}
+
+.scene-dialogue {
+  color: #f8f0df;
+  font:
+    1.1rem / 1.35 Georgia,
+    serif;
+  border-left: 2px solid var(--brass);
+  margin: 0.7rem 0 0.9rem;
+  padding-left: 0.8rem;
+}
+
+.immersive .btn-primary {
+  background: var(--brass);
+  border-color: var(--brass);
+  color: #141914;
+}
+
+.immersive .btn-primary:hover {
+  background: #ffd99d;
+}
+
+.immersive .choice-button {
+  white-space: normal;
+  width: 100%;
+}
+
+.is-inspecting .game-overlay {
+  display: contents;
+}
+
+.inspection-hud {
+  max-width: 50rem;
+  max-height: min(100% - 1rem, 45svh);
+  padding: 0.75rem 1rem;
+}
+
+.hud-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.hud-controls button {
+  min-height: 2.3rem;
+}
+
+.inspection-readout > p:last-child {
+  margin: 0.3rem 0 0.7rem;
+  color: #d6e2da;
+}
+
+.shift-log {
+  padding-left: 1.2rem;
+}
+
+.shift-log li > p:last-child {
+  margin: 0.25rem 0 0.7rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 42rem) {
+  .title-screen {
+    background-position: 66% center;
+  }
+
+  .title-screen::before {
+    background: linear-gradient(90deg, #081012f0, #081012a8 70%, #0810126e);
+  }
+
+  .game-overlay,
+  .inspection-hud {
+    width: calc(100% - 1rem);
+  }
+
+  .visual-dialogue {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .visual-dialogue .speaker-card {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .visual-dialogue .speaker-badge {
+    width: 3.5rem;
+  }
+
+  .game-location span,
+  .game-counter {
+    letter-spacing: 0.06em;
+    font-size: 0.65rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .immersive button,
+  .immersive a {
+    transition: none;
+  }
+}

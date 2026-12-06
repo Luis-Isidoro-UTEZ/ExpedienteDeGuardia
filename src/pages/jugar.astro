@@ -1,0 +1,8 @@
+---
+import GameApp from "../components/GameApp";
+import { campaign } from "../content/campaign";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+<BaseLayout title="Iniciar turno · Expediente de guardia" immersive>
+  <GameApp dossiers={campaign} client:load />
+</BaseLayout>

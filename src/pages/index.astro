@@ -1,12 +1,22 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
-
-<BaseLayout title="Expediente de guardia">
-  <h1>Expediente de guardia</h1>
-  <p>Una investigación sobre ética y legislación en TI.</p>
-  <nav aria-label="Menú principal">
-    <p><a href="/demo/">Jugar la demostración</a></p>
-    <p><a href="/preguntas/">Preguntas por unidad</a></p>
-  </nav>
+<BaseLayout title="Expediente de guardia" immersive>
+  <div class="title-screen">
+    <div class="title-content">
+      <p class="title-eyebrow">Sala de guardia <span aria-hidden="true">◆</span> Turno vespertino</p>
+      <h1>Expediente<br /><em>de guardia</em></h1>
+      <p class="title-premise">Cuatro expedientes. Revisa la evidencia y deja por escrito lo que decidiste.</p>
+      <nav aria-label="Menú principal" class="game-menu">
+        <a class="menu-primary" href="/jugar/">Iniciar turno <span aria-hidden="true">→</span></a>
+        <a href="/demo/">Demostración <span aria-hidden="true">→</span></a>
+        <a href="/preguntas/">Preguntas por unidad <span aria-hidden="true">→</span></a>
+      </nav>
+      <nav aria-label="Información del juego" class="menu-info">
+        <a href="/reglas/">Reglas</a>
+        <a href="/creditos/">Créditos</a>
+        <a href="/privacidad/">Privacidad y uso</a>
+      </nav>
+    </div>
+  </div>
 </BaseLayout>

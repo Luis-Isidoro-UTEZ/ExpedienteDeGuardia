@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { Evidence } from "../game/types";
 import type {
   InspectionRoomController,
-  SceneMetrics,
   TerminalScreenContent,
 } from "../three/scenes/inspectionRoom";
-import EvidencePanel from "./EvidencePanel";
 
-interface InspectionRoomProps {
+interface Props {
   evidence: Evidence;
   dossierCode: string;
   dossierTitle: string;
-  terminalScreen: TerminalScreenContent;
-  onInspect: (evidenceId: string) => void;
+  time: string;
+  terminal: TerminalScreenContent;
+  active: boolean;
+  muted: boolean;
+  onMute: () => void;
+  onInspect: (id: string) => void;
   onBack: () => void;
 }
 
@@ -20,219 +22,183 @@ export default function InspectionRoom({
   evidence,
   dossierCode,
   dossierTitle,
-  terminalScreen,
+  time,
+  terminal,
+  active,
+  muted,
+  onMute,
   onInspect,
   onBack,
-}: InspectionRoomProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const controllerRef = useRef<InspectionRoomController | null>(null);
-  const mutedRef = useRef(false);
-  const submittedRef = useRef(false);
-
-  const [status, setStatus] = useState("Cargando sala de guardia en 3D…");
-  const [muted, setMuted] = useState(false);
-  const [detectedId, setDetectedId] = useState<string | null>(null);
-  const [showTextPanel, setShowTextPanel] = useState(false);
-  const [webglFailed, setWebglFailed] = useState(false);
-  const [metrics, setMetrics] = useState<SceneMetrics | null>(null);
-
-  const confirmEvidence = useCallback(
-    (evidenceId: string) => {
-      if (submittedRef.current) return;
-      submittedRef.current = true;
-      onInspect(evidenceId);
-    },
-    [onInspect],
-  );
+}: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const fallback = useRef<HTMLHeadingElement>(null);
+  const controller = useRef<InspectionRoomController | null>(null);
+  const initialMute = useRef(muted);
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [text, setText] = useState(false);
+  const [found, setFound] = useState(false);
 
   useEffect(() => {
-    if (showTextPanel || webglFailed) return;
-    const element = canvasRef.current;
+    const element = canvas.current;
     if (!element) return;
-
     let mounted = true;
-    let controller: InspectionRoomController | null = null;
-
+    const fail = (event?: Event) => {
+      event?.preventDefault();
+      if (!mounted) return;
+      controller.current?.dispose();
+      controller.current = null;
+      setFailed(true);
+    };
+    element.addEventListener("webglcontextlost", fail);
     import("../three/scenes/inspectionRoom")
       .then(({ mountInspectionRoom }) => {
         if (!mounted) return;
-        controller = mountInspectionRoom(element, {
-          inspectionPoints: [{ id: evidence.id, label: evidence.label }],
-          initialMuted: mutedRef.current,
-          terminalContent: terminalScreen,
+        controller.current = mountInspectionRoom(element, {
+          inspectionPoints: [evidence],
+          initialMuted: initialMute.current,
+          terminalContent: terminal,
           dossierCode,
           dossierTitle,
-          onHover: (point) => {
-            if (!mounted) return;
-            if (point) {
-              setStatus(
-                `Objeto enfocado: ${point.label}. Haz clic para acercar la captura.`,
-              );
-            }
-          },
-          onSelect: (evidenceId) => {
-            if (!mounted) return;
-            setDetectedId(evidenceId);
-            setStatus(
-              "Captura ampliada. Revisa la notificación al pie de la pantalla y registra la pista.",
-            );
-          },
-          onMetrics: (nextMetrics) => {
-            if (mounted) setMetrics(nextMetrics);
-          },
+          time,
+          onSelect: () => setFound(true),
         });
-        controllerRef.current = controller;
-        setStatus(
-          "Explora el escritorio (arrastra o usa las flechas / A y D) y selecciona la terminal de caja.",
-        );
+        setReady(true);
       })
-      .catch(() => {
-        if (!mounted) return;
-        setWebglFailed(true);
-        setShowTextPanel(true);
-        setStatus(
-          "La sala 3D no está disponible. Mostrando la ficha textual equivalente.",
-        );
-      });
+      .catch(() => fail());
 
     return () => {
       mounted = false;
-      controllerRef.current = null;
-      controller?.dispose();
+      element.removeEventListener("webglcontextlost", fail);
+      controller.current?.dispose();
+      controller.current = null;
     };
-  }, [
-    dossierCode,
-    dossierTitle,
-    evidence.id,
-    evidence.label,
-    showTextPanel,
-    terminalScreen,
-    webglFailed,
-  ]);
+  }, [dossierCode, dossierTitle, time, evidence, terminal]);
 
-  const toggleMute = () => {
-    const nextMuted = !muted;
-    mutedRef.current = nextMuted;
-    setMuted(nextMuted);
-    controllerRef.current?.setMuted(nextMuted);
-  };
+  useEffect(() => {
+    if (ready) controller.current?.setMuted(muted);
+  }, [muted, ready]);
 
-  if (showTextPanel || webglFailed) {
-    return (
-      <EvidencePanel
-        evidence={evidence}
-        terminalScreen={terminalScreen}
-        webglUnavailable={webglFailed}
-        onConfirm={() => confirmEvidence(evidence.id)}
-        onBackToRoom={
-          webglFailed
-            ? undefined
-            : () => {
-                setShowTextPanel(false);
-              }
-        }
-        onBackToTestimony={onBack}
-      />
-    );
-  }
+  useEffect(() => {
+    if (!active) return;
+    if (text || failed) fallback.current?.focus();
+    else if (ready) canvas.current?.focus();
+  }, [active, ready, failed, text]);
+
+  useEffect(() => {
+    if (!active) {
+      setText(false);
+      setFound(false);
+      controller.current?.centerView();
+    }
+  }, [active]);
 
   return (
-    <div class="inspection">
-      <p class="status-banner" role="status">
-        {status}
-      </p>
-
-      <div
-        class="inspection-toolbar"
-        role="toolbar"
-        aria-label="Controles de inspección 3D"
-      >
-        <div class="toolbar-group">
-          <button
-            type="button"
-            class="btn-secondary"
-            aria-label="Girar cámara a la izquierda"
-            onClick={() => controllerRef.current?.rotateBy(0.2, 0)}
-          >
-            Izquierda
-          </button>
-          <button
-            type="button"
-            class="btn-secondary"
-            aria-label="Centrar monitor"
-            onClick={() => controllerRef.current?.centerView()}
-          >
-            Centrar
-          </button>
-          <button
-            type="button"
-            class="btn-secondary"
-            aria-label="Girar cámara a la derecha"
-            onClick={() => controllerRef.current?.rotateBy(-0.2, 0)}
-          >
-            Derecha
-          </button>
-        </div>
-
-        <div class="toolbar-group">
-          <button
-            type="button"
-            class="btn-secondary"
-            aria-pressed={muted}
-            onClick={toggleMute}
-          >
-            {muted ? "Activar sonido" : "Silenciar sonido"}
-          </button>
-          <button
-            type="button"
-            class="btn-secondary"
-            onClick={() => setShowTextPanel(true)}
-          >
-            Ver ficha textual equivalente
-          </button>
-          <button type="button" class="btn-ghost" onClick={onBack}>
-            Volver al testimonio
-          </button>
-        </div>
-      </div>
-
-      <div class="canvas-frame">
-        <canvas
-          ref={canvasRef}
-          width={960}
-          height={540}
-          tabIndex={0}
-          aria-label="Sala de guardia en 3D. Arrastra o usa las flechas y las teclas A o D para mirar alrededor; selecciona el monitor de Caja 02 o pulsa Enter para inspeccionar."
-        />
-      </div>
-
-      {detectedId ? (
-        <section class="finding-callout" aria-label="Hallazgo detectado">
-          <p class="section-kebab">Pista localizada en la terminal</p>
-          <p>{evidence.finding}</p>
-          <div class="action-bar">
-            <button
-              type="button"
-              class="btn-primary"
-              onClick={() => confirmEvidence(detectedId)}
-            >
-              Registrar pista y pasar a decidir
+    <>
+      <canvas
+        class="room-canvas"
+        ref={canvas}
+        tabIndex={active && ready && !failed ? 0 : -1}
+        aria-hidden={!active || failed}
+        aria-label="Sala de guardia. Arrastra o usa las flechas para mirar y Enter para acercar la terminal."
+      />
+      {active && (
+        <section class="inspection-hud" aria-label="Inspección">
+          {text || failed ? (
+            <div class="terminal-card">
+              <h2 ref={fallback} tabIndex={-1}>
+                {evidence.label}
+              </h2>
+              {failed && (
+                <p>
+                  La sala 3D no está disponible. Puedes consultar el mismo
+                  registro aquí.
+                </p>
+              )}
+              <p class="terminal-header">{terminal.header}</p>
+              <ul>
+                {terminal.charges.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <p>{terminal.thirdPartyAlert}</p>
+              <p>{evidence.finding}</p>
+            </div>
+          ) : (
+            <div class="inspection-readout" role="status">
+              <strong>
+                {found ? evidence.label : "Inspecciona la terminal"}
+              </strong>
+              <p>
+                {found
+                  ? evidence.finding
+                  : "Arrastra para mirar alrededor. Selecciona la pantalla para acercarla."}
+              </p>
+            </div>
+          )}
+          <div class="hud-controls">
+            {!failed && !text && (
+              <>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  disabled={!ready}
+                  aria-label="Girar a la izquierda"
+                  onClick={() => controller.current?.rotateBy(0.2, 0)}
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  disabled={!ready}
+                  onClick={() => controller.current?.centerView()}
+                >
+                  Centrar
+                </button>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  disabled={!ready}
+                  aria-label="Girar a la derecha"
+                  onClick={() => controller.current?.rotateBy(-0.2, 0)}
+                >
+                  →
+                </button>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  aria-pressed={muted}
+                  onClick={onMute}
+                >
+                  {muted ? "Activar sonido" : "Silenciar"}
+                </button>
+              </>
+            )}
+            {!failed && (
+              <button
+                type="button"
+                class="btn-secondary"
+                onClick={() => setText(!text)}
+              >
+                {text ? "Volver a la sala" : "Leer registro"}
+              </button>
+            )}
+            <button type="button" class="btn-ghost" onClick={onBack}>
+              Volver al diálogo
             </button>
+            {(found || text || failed) && (
+              <button
+                type="button"
+                class="btn-primary"
+                onClick={() => onInspect(evidence.id)}
+              >
+                Registrar pista
+              </button>
+            )}
           </div>
         </section>
-      ) : (
-        <p class="hint-text">
-          Sugerencia: haz clic directamente sobre la pantalla de Caja 02 para
-          acercar la captura o usa «Ver ficha textual equivalente» con teclado.
-        </p>
       )}
-
-      {metrics && (
-        <p class="scene-metrics">
-          Rendimiento 3D: {metrics.triangles.toLocaleString("es-MX")} triángulos
-          activos · {metrics.calls} llamadas de dibujo
-        </p>
-      )}
-    </div>
+    </>
   );
 }

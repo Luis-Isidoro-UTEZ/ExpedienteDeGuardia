@@ -394,15 +394,7 @@ export function createCameraController(
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const target = event.target as HTMLElement | null;
-    if (
-      target &&
-      (target.tagName === "INPUT" ||
-        target.tagName === "TEXTAREA" ||
-        target.tagName === "SELECT" ||
-        target.isContentEditable)
-    ) {
-      return;
-    }
+    if (target !== canvas) return;
 
     const yawStep = 0.14;
     const pitchStep = 0.09;
@@ -488,7 +480,7 @@ export function createCameraController(
   canvas.addEventListener("pointercancel", finishPointer);
   canvas.addEventListener("pointerleave", onPointerLeave);
   canvas.addEventListener("click", onClick);
-  window.addEventListener("keydown", onKeyDown);
+  canvas.addEventListener("keydown", onKeyDown);
 
   const dispose = (): void => {
     canvas.removeEventListener("pointerdown", onPointerDown);
@@ -497,7 +489,7 @@ export function createCameraController(
     canvas.removeEventListener("pointercancel", finishPointer);
     canvas.removeEventListener("pointerleave", onPointerLeave);
     canvas.removeEventListener("click", onClick);
-    window.removeEventListener("keydown", onKeyDown);
+    canvas.removeEventListener("keydown", onKeyDown);
     canvas.style.cursor = "";
   };
 

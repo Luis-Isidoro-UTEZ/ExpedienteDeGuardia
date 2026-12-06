@@ -1,24 +1,23 @@
 import { questionPath } from "../content/bank";
-import type { SpeakerProfile } from "../game/demo";
+
 import type { Choice, Question } from "../game/types";
-import { SpeakerPortrait } from "./DialoguePanel";
 
 interface DecisionPanelProps {
   question: Question;
-  speaker: SpeakerProfile;
   closingReplies: Record<string, string>;
   selectedChoice?: Choice;
   onSelectChoice: (choiceId: string) => void;
-  onRestart: () => void;
+  onContinue: () => void;
+  continueLabel: string;
 }
 
 export default function DecisionPanel({
   question,
-  speaker,
   closingReplies,
   selectedChoice,
   onSelectChoice,
-  onRestart,
+  onContinue,
+  continueLabel,
 }: DecisionPanelProps) {
   if (!selectedChoice) {
     return (
@@ -72,14 +71,7 @@ export default function DecisionPanel({
         <p>{selectedChoice.action}</p>
       </div>
 
-      {reply && (
-        <div class="reply-card">
-          <SpeakerPortrait speaker={speaker} />
-          <blockquote class="dialogue-quote">
-            <p>{reply}</p>
-          </blockquote>
-        </div>
-      )}
+      {reply && <blockquote class="scene-dialogue">{reply}</blockquote>}
 
       <div class="feedback-grid">
         <section class="feedback-card">
@@ -109,14 +101,16 @@ export default function DecisionPanel({
       </section>
 
       <div class="action-bar">
-        <button type="button" class="btn-primary" onClick={onRestart}>
-          Probar la otra alternativa
+        <button type="button" class="btn-primary" onClick={onContinue}>
+          {continueLabel}
         </button>
-        <a class="btn-link" href={questionPath(question)}>
-          Consultar la ficha docente
-        </a>
-        <a class="btn-ghost-link" href="/">
-          Volver al menú
+        <a
+          class="btn-link"
+          href={questionPath(question)}
+          target="_blank"
+          rel="noopener"
+        >
+          Ficha docente (otra pestaña)
         </a>
       </div>
     </div>

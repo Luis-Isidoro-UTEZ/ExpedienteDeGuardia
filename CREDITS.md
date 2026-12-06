@@ -8,6 +8,10 @@ La escena 3D utiliza **geometría procedimental** de Three.js, texturas generada
 
 No hay archivos binarios de terceros incorporados en `public/`. El icono del sitio ([`public/favicon.svg`](public/favicon.svg)) es obra original del proyecto.
 
+## Arte original de campaña
+
+Ilustración 2D de la sala de guardia, retratos de Mar e Inés y ficha de llamada en [`public/art/`](public/art/). Creados para el proyecto con formas y color digital en Fase 6. Coste de adquisición: $0 MXN. El diseño de portada reutiliza los elementos visuales de la sala (terminal, bitácora, ventanilla y lámpara). Los recursos no incorporan material de terceros.
+
 ## Dependencias de desarrollo y ejecución
 
 | Dependencia directa                                                                             | Versión instalada | Licencia declarada |

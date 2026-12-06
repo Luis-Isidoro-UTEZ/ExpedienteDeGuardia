@@ -36,6 +36,7 @@ export interface MountInspectionRoomOptions {
   terminalContent?: TerminalScreenContent;
   dossierCode?: string;
   dossierTitle?: string;
+  time?: string;
   onSelect: (evidenceId: string) => void;
   onHover?: (point: InspectionPoint | null) => void;
   onMetrics?: (metrics: SceneMetrics) => void;
@@ -154,8 +155,8 @@ function createBulletinTexture(): THREE.CanvasTexture {
     ctx.font = "bold 15px system-ui, sans-serif";
     ctx.fillText("INCIDENTE ACTIVO", 74, 214);
     ctx.font = "14px system-ui, sans-serif";
-    ctx.fillText("Folio #4821 · Caja 02", 74, 240);
-    ctx.fillText("Solicita: Mar (Sup.)", 74, 262);
+    ctx.fillText("Consultar terminal", 74, 240);
+    ctx.fillText("Área de soporte TI", 74, 262);
     ctx.fillStyle = "#d9923b";
     ctx.beginPath();
     ctx.arc(163, 194, 6, 0, Math.PI * 2);
@@ -166,7 +167,8 @@ function createBulletinTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-function createClockTexture(): THREE.CanvasTexture {
+function createClockTexture(time: string): THREE.CanvasTexture {
+  const [hour, minute] = time.split(":").map(Number);
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 256;
@@ -191,17 +193,16 @@ function createClockTexture(): THREE.CanvasTexture {
       ctx.restore();
     }
 
-    // 19:20 -> hora entre 7 y 8, minuto en 4
     ctx.save();
     ctx.translate(128, 128);
-    ctx.rotate(((7 + 20 / 60) / 12) * Math.PI * 2);
+    ctx.rotate((((hour % 12) + minute / 60) / 12) * Math.PI * 2);
     ctx.fillStyle = "#15201b";
     ctx.fillRect(-4, -64, 8, 70);
     ctx.restore();
 
     ctx.save();
     ctx.translate(128, 128);
-    ctx.rotate((20 / 60) * Math.PI * 2);
+    ctx.rotate((minute / 60) * Math.PI * 2);
     ctx.fillStyle = "#15201b";
     ctx.fillRect(-3, -92, 6, 98);
     ctx.restore();
@@ -214,7 +215,7 @@ function createClockTexture(): THREE.CanvasTexture {
     ctx.fillStyle = "#2b3b34";
     ctx.font = "bold 22px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("19:20", 128, 178);
+    ctx.fillText(time, 128, 178);
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -366,38 +367,16 @@ function drawTerminalScreen(
   ctx.font = "bold 19px system-ui, sans-serif";
   ctx.fillText(content.subheader, 44, 128);
 
-  ctx.fillStyle = "#1c4033";
-  ctx.fillRect(width - 260, 108, 216, 30);
-  ctx.fillStyle = "#a5e6be";
-  ctx.font = "bold 16px system-ui, sans-serif";
-  ctx.fillText("2 CARGOS DETECTADOS", width - 246, 129);
-
-  // Filas de cargos duplicados
   content.charges.forEach((line, index) => {
     const y = 158 + index * 96;
-    const isDuplicate = index === 1;
-    ctx.fillStyle = isDuplicate ? "#19261f" : "#10231c";
+    ctx.fillStyle = index === 1 ? "#19261f" : "#10231c";
     ctx.fillRect(36, y, width - 72, 78);
-    ctx.strokeStyle = isDuplicate ? "#d49c42" : "#2b5745";
+    ctx.strokeStyle = index === 1 ? "#d49c42" : "#2b5745";
     ctx.lineWidth = 2;
     ctx.strokeRect(36, y, width - 72, 78);
-
     ctx.fillStyle = "#f2f7f3";
-    ctx.font = "bold 25px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText(line, 56, y + 48, width - 290);
-
-    // Etiqueta de estado
-    const badgeX = width - 208;
-    const badgeY = y + 21;
-    ctx.fillStyle = isDuplicate ? "#ffcb6b" : "#80e3ad";
-    ctx.fillRect(badgeX, badgeY, 152, 36);
-    ctx.fillStyle = "#141d17";
-    ctx.font = "bold 17px system-ui, sans-serif";
-    ctx.fillText(
-      isDuplicate ? "DUPLICADO" : "AUTORIZADO",
-      badgeX + (isDuplicate ? 24 : 18),
-      badgeY + 24,
-    );
+    ctx.font = "bold 28px ui-monospace, monospace";
+    ctx.fillText(line, 56, y + 48, width - 112);
   });
 
   // Indicador central de interacción
@@ -409,10 +388,10 @@ function drawTerminalScreen(
   ctx.font = "bold 18px system-ui, sans-serif";
   ctx.fillText(
     state.inspected
-      ? "● CAPTURA AMPLIADA · DATO AJENO DETECTADO AL PIE DE PANTALLA"
+      ? "● REGISTRO AMPLIADO · REVISA EL DATO AL PIE DE PANTALLA"
       : state.hovered
-        ? "▸ CLIC PARA ACERCAR Y REVISAR LA CAPTURA COMPLETA"
-        : "▸ SELECCIONA LA TERMINAL PARA INSPECCIONAR LA CAPTURA",
+        ? "▸ CLIC PARA ACERCAR Y REVISAR EL REGISTRO"
+        : "▸ SELECCIONA LA TERMINAL PARA INSPECCIONAR EL REGISTRO",
     44,
     394,
   );
@@ -438,9 +417,7 @@ function drawTerminalScreen(
   ctx.fillStyle = state.inspected ? "#ffd98e" : "#f0c975";
   ctx.font = "bold 20px system-ui, sans-serif";
   ctx.fillText(
-    state.inspected
-      ? "⚠ NOTIFICACIÓN AJENA EN LA CAPTURA (TERCERO NO RELACIONADO)"
-      : "NOTIFICACIÓN EMERGENTE DEL SISTEMA",
+    state.inspected ? "DATO RELEVANTE DEL EXPEDIENTE" : "NOTA DEL REGISTRO",
     54,
     alertY + 46,
   );
@@ -448,15 +425,6 @@ function drawTerminalScreen(
   ctx.fillStyle = "#ffffff";
   ctx.font = "bold 21px system-ui, sans-serif";
   ctx.fillText(content.thirdPartyAlert, 54, alertY + 104, width - 108);
-
-  ctx.fillStyle = state.inspected ? "#ffe5ad" : "#b8cabf";
-  ctx.font = "17px system-ui, sans-serif";
-  ctx.fillText(
-    "Si difundes esta pantalla completa en caja, expones datos personales ajenos al folio #4821.",
-    54,
-    alertY + 140,
-    width - 108,
-  );
 }
 
 function disposeMaterial(material: THREE.Material): void {
@@ -608,8 +576,7 @@ export function mountInspectionRoom(
   bulletinSurface.position.set(-0.7, 1.58, -0.81);
   scene.add(bulletinFrame, bulletinSurface);
 
-  // Reloj de pared marcando las 19:20
-  const clockTex = registerTexture(createClockTexture());
+  const clockTex = registerTexture(createClockTexture(options.time ?? "19:20"));
   const clockRim = new THREE.Mesh(
     new THREE.CylinderGeometry(0.21, 0.21, 0.05, 24),
     new THREE.MeshStandardMaterial({ color: "#1c2622", roughness: 0.5 }),
@@ -952,13 +919,14 @@ export function mountInspectionRoom(
     initialMuted: options.initialMuted,
   });
 
+  const inspectionPosition = new THREE.Vector3(0.035, 1.115, 0.445);
   const cameraController: CameraController = createCameraController({
     canvas,
     camera,
     basePosition: new THREE.Vector3(0, 1.24, 1.24),
     defaultYaw: 0,
     defaultPitch: -0.09,
-    zoomPosition: new THREE.Vector3(0.035, 1.115, 0.445),
+    zoomPosition: inspectionPosition,
     zoomYaw: -0.04,
     zoomPitch: -0.01,
     interactables: [terminalGroup],
@@ -1019,6 +987,22 @@ export function mountInspectionRoom(
     animationFrameId = window.requestAnimationFrame(renderFrame);
   };
 
+  const resize = () => {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    const narrow = THREE.MathUtils.clamp((0.9 - camera.aspect) / 0.45, 0, 1);
+    camera.fov = 44 + 21 * narrow;
+    inspectionPosition.z = 0.445 + 0.23 * narrow;
+    camera.updateProjectionMatrix();
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  resize();
+
   cameraController.update(0);
   renderer.render(scene, camera);
   syncMetrics();
@@ -1048,6 +1032,7 @@ export function mountInspectionRoom(
     dispose: () => {
       if (disposed) return;
       disposed = true;
+      observer.disconnect();
       window.cancelAnimationFrame(animationFrameId);
       cameraController.dispose();
       soundCue.dispose();
