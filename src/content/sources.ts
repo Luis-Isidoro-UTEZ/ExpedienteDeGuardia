@@ -26,6 +26,48 @@ function reference(
   });
 }
 const chamber = "Cámara de Diputados del H. Congreso de la Unión";
+export const federalPenal = reference(
+  "Código Penal Federal",
+  chamber,
+  "México · fuero federal",
+  "https://www.diputados.gob.mx/LeyesBiblio/pdf/CPF.pdf",
+);
+export const spanishPenal = reference(
+  "Código Penal, Ley Orgánica 10/1995",
+  "Boletín Oficial del Estado",
+  "España",
+  "https://www.boe.es/buscar/act.php?id=BOE-A-1995-25444#a264",
+);
+export const wasteLaw = reference(
+  "Ley General para la Prevención y Gestión Integral de los Residuos",
+  chamber,
+  "México",
+  "https://www.ordenjuridico.gob.mx/Documentos/Federal/html/wo83193.html",
+);
+export const basel = reference(
+  "Enmiendas sobre residuos electrónicos. Preguntas frecuentes",
+  "Secretaría del Convenio de Basilea",
+  "Internacional · movimientos transfronterizos",
+  "https://www.basel.int/Implementation/Ewaste/EwasteAmendments/EwasteAmendmentsFAQs/tabid/10107/Default.aspx",
+);
+export const euAI = reference(
+  "Reglamento (UE) 2024/1689 de Inteligencia Artificial",
+  "Parlamento Europeo y Consejo de la Unión Europea",
+  "Unión Europea",
+  "https://eur-lex.europa.eu/eli/reg/2024/1689/spa",
+);
+export const consumer = reference(
+  "Ley Federal de Protección al Consumidor",
+  chamber,
+  "México",
+  "https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf",
+);
+export const gpl = reference(
+  "GNU General Public License, versión 3",
+  "Free Software Foundation",
+  "Condiciones de licencia del componente del caso",
+  "https://www.gnu.org/licenses/gpl-3.0.en.html",
+);
 export const privacyRuling = reference(
   "Autodeterminación informativa y protección de datos personales",
   "Suprema Corte de Justicia de la Nación",
