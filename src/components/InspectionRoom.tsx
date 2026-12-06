@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
-export default function InspectionRoom() {
+export default function InspectionRoom({
+  onInspect,
+}: {
+  onInspect: () => void;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState("Cargando la escena…");
-  const [foundEvidence, setFoundEvidence] = useState(false);
 
   useEffect(() => {
     const element = canvas.current;
@@ -15,7 +18,7 @@ export default function InspectionRoom() {
     import("../three/scenes/inspectionRoom")
       .then(({ mountInspectionRoom }) => {
         if (!mounted) return;
-        dispose = mountInspectionRoom(element, () => setFoundEvidence(true));
+        dispose = mountInspectionRoom(element, onInspect);
         setStatus("Selecciona la terminal para revisar su ficha.");
       })
       .catch(() => {
@@ -27,7 +30,7 @@ export default function InspectionRoom() {
       mounted = false;
       dispose?.();
     };
-  }, []);
+  }, [onInspect]);
 
   return (
     <div class="inspection">
@@ -38,13 +41,9 @@ export default function InspectionRoom() {
         height={405}
         aria-label="Vista 3D de la terminal"
       />
-      <button type="button" onClick={() => setFoundEvidence(true)}>
+      <button type="button" onClick={onInspect}>
         Abrir ficha de la terminal
       </button>
-      <p aria-live="polite">
-        {foundEvidence &&
-          "La captura de prueba incluye datos de una tercera persona."}
-      </p>
     </div>
   );
 }

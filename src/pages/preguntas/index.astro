@@ -1,0 +1,11 @@
+---
+import { questions } from "../../content/bank";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const units = [...new Set(questions.map((q) => q.unit))].sort();
+---
+<BaseLayout title="Preguntas por unidad · Expediente de guardia">
+<a href="/">Volver al menú</a>
+<h1>Preguntas por unidad</h1>
+{units.map(unit => <p><a href={`/preguntas/u${unit}/`}>Unidad {unit}</a> · {questions.filter(q => q.unit === unit).length} ficha(s)</p>)}
+</BaseLayout>

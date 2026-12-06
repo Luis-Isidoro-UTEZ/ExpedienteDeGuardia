@@ -1,11 +1,13 @@
 ---
 import GameApp from "../components/GameApp";
+import { captureQuestion } from "../content/questions/u2";
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
-<BaseLayout title="Demostración técnica · Expediente de guardia">
+<BaseLayout title={`${captureQuestion.title} · Expediente de guardia`}>
   <a href="/">Volver al menú</a>
-  <h1>Demostración técnica</h1>
-  <GameApp client:load />
-  <noscript>Activa JavaScript para abrir la inspección interactiva.</noscript>
+  <p>Unidad {captureQuestion.unit} · Expediente {captureQuestion.id}</p>
+  <h1>{captureQuestion.title}</h1>
+  <GameApp question={captureQuestion} client:load />
+  <noscript>La demostración requiere JavaScript. <a href="/preguntas/">Consultar el caso en texto</a>.</noscript>
 </BaseLayout>

@@ -1,0 +1,16 @@
+---
+import { questionPath, questions } from "../../../content/bank";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+export function getStaticPaths() {
+  return [...new Set(questions.map((q) => q.unit))].map((unit) => ({
+    params: { unidad: `u${unit}` },
+    props: { unit },
+  }));
+}
+const { unit } = Astro.props;
+---
+<BaseLayout title={`Preguntas · Unidad ${unit}`}>
+<a href="/preguntas/">Todas las unidades</a>
+<h1>Unidad {unit}</h1>
+<ul>{questions.filter(q=>q.unit===unit).map(q=><li><a href={questionPath(q)}>{q.id} · {q.title}</a></li>)}</ul>
+</BaseLayout>

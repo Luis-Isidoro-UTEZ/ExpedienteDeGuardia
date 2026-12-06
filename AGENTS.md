@@ -37,11 +37,15 @@ Propuesta para el equipo titular: MIT para código propio y CC BY-NC 4.0 para gu
 
 ## Estado actual y próximos pasos
 
-**Fase 1 · Setup inicial · GPT-6.2 Sol, esfuerzo medio.** Base local verificada. Preview de Vercel pendiente de conectar con la cuenta Hobby.
+**Fase 1 · Setup inicial · GPT-6.2 Sol, esfuerzo medio.** Base local verificada. Despliegue inicial comprobado en Vercel.
 
 - [x] Inicializar Git en `main` y asociar `origin` con `Luis-Isidoro-UTEZ/ExpedienteDeGuardia`. Conservar los PDF docentes localmente mediante `.gitignore`.
 - [x] Configurar Astro estático 6.4.8, Preact 10.29.8, Three.js 0.183.2 y TypeScript estricto en la raíz. Fijar pnpm 10.34.0 y añadir Biome, scripts y lockfile. Vercel y CI apuntan a Node 24. La verificación local se hizo con Node 25.4.0.
 - [x] Probar en Chrome el menú, la carga de la sala al abrir la inspección, el clic sobre la terminal, cierre y reapertura, ficha equivalente por teclado y regreso al menú.
 - [x] Añadir `CREDITS.md` con licencias de dependencias directas y configurar GitHub Actions. Confirmar instalación congelada, lint, tipos, presupuesto de archivos y build estático. Astro emitió avisos de anotaciones de Zod al compilar y produjo las dos rutas.
-- [ ] Verificar la primera preview en Vercel Hobby. Importar el repositorio con preset Astro, directorio raíz y salida `dist`. Mantener la instalación automática basada en el lockfile y definir `ASTRO_TELEMETRY_DISABLED=1`. Registrar la URL y comprobar `/demo/`.
-- [ ] Iniciar la Fase 2 con GPT-6.2 Astra, esfuerzo alto. Definir el contrato del banco y de las transiciones, escribir y revisar una pregunta U2, y mostrarla tanto en la demo como en su ficha estática.
+- [x] Comprobar el menú y la demo inicial en https://expediente-de-guardia.vercel.app/demo/.
+
+**Fase 2 · Contratos y primera pregunta.** La rama `feat/primera-decision` contiene el contrato y las transiciones en `src/game/`, la pregunta U2-05 y su referencia en `src/content/`, la demo y las rutas estáticas docentes en `src/pages/`. Las dos alternativas se basan en los artículos 18 y 20 de la LFPDPPP. Verificaciones locales: Biome, tipos, presupuesto, build de cinco páginas, transiciones repetidas y ficha sin JavaScript. El build final rechaza la ficha pendiente de revisión.
+
+- [ ] El estudiante contrasta las dos explicaciones de U2-05 con la fuente antes de registrar su nombre y fecha de revisión. Mantener el trabajo en preview durante la construcción. La entrega final requiere al menos diez preguntas revisadas por unidad.
+- [ ] Fase 3 · Completar las 19 preguntas restantes de U1 y U2 con GPT-6.2 Astra, esfuerzo alto.
