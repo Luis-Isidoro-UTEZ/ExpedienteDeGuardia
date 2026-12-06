@@ -1,0 +1,11 @@
+---
+import GameApp from "../components/GameApp";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Demostración técnica · Expediente de guardia">
+  <a href="/">Volver al menú</a>
+  <h1>Demostración técnica</h1>
+  <GameApp client:load />
+  <noscript>Activa JavaScript para abrir la inspección interactiva.</noscript>
+</BaseLayout>

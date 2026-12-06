@@ -1,0 +1,42 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #f2f5ee;
+  background: #101814;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+}
+
+a {
+  color: #a5e6be;
+}
+
+button {
+  border: 1px solid #a5e6be;
+  border-radius: 0.4rem;
+  padding: 0.55rem 0.8rem;
+  background: #d2f3df;
+  color: #14241a;
+  font: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid #ffce77;
+  outline-offset: 4px;
+}
+
+.inspection canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: 1rem;
+}

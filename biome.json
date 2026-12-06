@@ -1,0 +1,27 @@
+{
+  "files": {
+    "includes": [
+      "**",
+      "!!.astro",
+      "!!dist",
+      "!!node_modules",
+      "!!.npm-cache",
+      "!!.pnpm-store",
+      "!!.vercel"
+    ]
+  },
+  "formatter": { "indentStyle": "space" },
+  "overrides": [
+    {
+      "includes": ["**/*.astro"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedImports": "off",
+            "noUnusedVariables": "off"
+          }
+        }
+      }
+    }
+  ]
+}

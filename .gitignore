@@ -1,0 +1,9 @@
+node_modules/
+.astro/
+dist/
+.vercel/
+.env
+.env.*
+.pnpm-store/
+.npm-cache/
+/docs/*.pdf
