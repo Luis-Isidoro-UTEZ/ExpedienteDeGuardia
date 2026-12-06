@@ -1,89 +1,120 @@
 import { useCallback, useEffect, useReducer, useRef } from "preact/hooks";
-import { questionPath } from "../content/bank";
+import { type DemoMetadata, demoMeta } from "../game/demo";
 import { type Action, advance, type Progress } from "../game/reducer";
 import type { Question } from "../game/types";
+import DecisionPanel from "./DecisionPanel";
+import DialoguePanel from "./DialoguePanel";
 import InspectionRoom from "./InspectionRoom";
 
-export default function GameApp({ question }: { question: Question }) {
+const STEP_LABELS: { key: Progress["step"]; label: string }[] = [
+  { key: "testimony", label: "1. Testimonio" },
+  { key: "inspection", label: "2. Inspección" },
+  { key: "decision", label: "3. Decisión" },
+  { key: "feedback", label: "4. Dictamen" },
+];
+
+const STEP_TITLES: Record<Progress["step"], string> = {
+  testimony: "Testimonio de guardia",
+  inspection: "Inspección en sala 3D",
+  decision: "Decisión con evidencia",
+  feedback: "Dictamen de guardia",
+};
+
+interface GameAppProps {
+  question: Question;
+  meta?: DemoMetadata;
+}
+
+export default function GameApp({ question, meta = demoMeta }: GameAppProps) {
   const [state, dispatch] = useReducer(
     (s: Progress, a: Action) => advance(question, s, a),
     { step: "testimony" },
   );
-  const title = useRef<HTMLHeadingElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(state.step);
+
   useEffect(() => {
-    if (previousStep.current !== state.step) title.current?.focus();
+    if (previousStep.current !== state.step) {
+      titleRef.current?.focus();
+    }
     previousStep.current = state.step;
   }, [state.step]);
-  const inspect = useCallback(() => {
-    if (question.evidence)
-      dispatch({ type: "inspect", evidenceId: question.evidence.id });
-  }, [question]);
-  const choice =
+
+  const handleOpen = useCallback(() => {
+    dispatch({ type: "open" });
+  }, []);
+
+  const handleBack = useCallback(() => {
+    dispatch({ type: "back" });
+  }, []);
+
+  const handleInspect = useCallback((evidenceId: string) => {
+    dispatch({ type: "inspect", evidenceId });
+  }, []);
+
+  const handleAnswer = useCallback((choiceId: string) => {
+    dispatch({ type: "answer", choiceId });
+  }, []);
+
+  const handleRestart = useCallback(() => {
+    dispatch({ type: "restart" });
+  }, []);
+
+  const selectedChoice =
     state.step === "feedback"
       ? question.choices.find((c) => c.id === state.choiceId)
       : undefined;
 
   return (
-    <section class="dossier">
-      <h2 ref={title} tabIndex={-1}>
-        {
-          {
-            testimony: "Testimonio de guardia",
-            inspection: "Inspección de la terminal",
-            decision: "Pista registrada",
-            feedback: "Dictamen de guardia",
-          }[state.step]
-        }
+    <section class="dossier" aria-label="Desarrollo del expediente">
+      <ol class="step-track" aria-label="Etapas del expediente">
+        {STEP_LABELS.map((item) => {
+          const isCurrent = item.key === state.step;
+          return (
+            <li
+              key={item.key}
+              class={isCurrent ? "step-item step-current" : "step-item"}
+              aria-current={isCurrent ? "step" : undefined}
+            >
+              {item.label}
+            </li>
+          );
+        })}
+      </ol>
+
+      <h2 ref={titleRef} tabIndex={-1} class="step-heading">
+        {STEP_TITLES[state.step]}
       </h2>
+
       {state.step === "testimony" && (
-        <>
-          <p>{question.facts}</p>
-          <blockquote>{question.testimony}</blockquote>
-          <button type="button" onClick={() => dispatch({ type: "open" })}>
-            {question.evidence
-              ? "Inspeccionar la terminal"
-              : "Resolver el caso"}
-          </button>
-        </>
+        <DialoguePanel
+          question={question}
+          turno={meta.turno}
+          speaker={meta.speaker}
+          onStart={handleOpen}
+        />
       )}
-      {state.step === "inspection" && <InspectionRoom onInspect={inspect} />}
-      {state.step === "decision" && (
-        <>
-          <p>{question.evidence?.finding}</p>
-          <h3>{question.prompt}</h3>
-          <div class="options">
-            {question.choices.map((c) => (
-              <button
-                type="button"
-                key={c.id}
-                onClick={() => dispatch({ type: "answer", choiceId: c.id })}
-              >
-                {c.action}
-              </button>
-            ))}
-          </div>
-        </>
+
+      {state.step === "inspection" && question.evidence && (
+        <InspectionRoom
+          evidence={question.evidence}
+          dossierCode={`EXP. ${question.id}`}
+          dossierTitle={question.title}
+          terminalScreen={meta.terminalScreen}
+          onInspect={handleInspect}
+          onBack={handleBack}
+        />
       )}
-      {choice && (
-        <>
-          <p>
-            <strong>Tu decisión</strong> · {choice.action}
-          </p>
-          <blockquote>{choice.consequence}</blockquote>
-          <p>{choice.rationale}</p>
-          {question.sources.map((s) => (
-            <p key={s.url}>
-              <a href={s.url}>{s.title}</a> · {s.locator}
-            </p>
-          ))}
-          <div class="options">
-            <button type="button" onClick={() => dispatch({ type: "restart" })}>
-              Reabrir el expediente
-            </button>
-            <a href={questionPath(question)}>Consultar la ficha docente</a>
-          </div>
-        </>
+
+      {(state.step === "decision" || state.step === "feedback") && (
+        <DecisionPanel
+          question={question}
+          speaker={meta.speaker}
+          closingReplies={meta.closingReplies}
+          selectedChoice={selectedChoice}
+          onSelectChoice={handleAnswer}
+          onRestart={handleRestart}
+        />
       )}
     </section>
   );

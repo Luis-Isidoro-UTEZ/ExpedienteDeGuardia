@@ -5,7 +5,7 @@ export type Progress =
   | { step: "decision"; evidenceId?: string }
   | { step: "feedback"; evidenceId?: string; choiceId: string };
 export type Action =
-  | { type: "open" | "restart" }
+  | { type: "open" | "back" | "restart" }
   | { type: "inspect"; evidenceId: string }
   | { type: "answer"; choiceId: string };
 
@@ -20,6 +20,9 @@ export function advance(
     case "open":
       if (state.step !== "testimony") return state;
       return { step: question.evidence ? "inspection" : "decision" };
+    case "back":
+      if (state.step !== "inspection") return state;
+      return { step: "testimony" };
     case "inspect":
       if (
         state.step !== "inspection" ||
