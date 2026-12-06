@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Expediente de guardia</title>
-  <rect width="64" height="64" rx="14" fill="#101814" />
-  <rect x="4" y="4" width="56" height="56" rx="11" fill="none" stroke="#ffbe55" stroke-width="3" />
-  <path d="M18 16h18l10 10v22H18V16Z" fill="#1b2e26" stroke="#80e3ad" stroke-width="2.5" stroke-linejoin="round" />
-  <path d="M36 16v10h10" fill="none" stroke="#80e3ad" stroke-width="2.5" stroke-linejoin="round" />
-  <path d="M24 34h16M24 41h11" stroke="#ffbe55" stroke-width="3" stroke-linecap="round" />
+  <rect width="64" height="64" rx="8" fill="#0F172A" />
+  <rect x="4" y="4" width="56" height="56" rx="5" fill="none" stroke="#F59E0B" stroke-width="3" />
+  <path d="M18 15h18l10 10v24H18V15Z" fill="#1E293B" stroke="#06B6D4" stroke-width="2.5" stroke-linejoin="round" />
+  <path d="M36 15v10h10" fill="none" stroke="#06B6D4" stroke-width="2.5" stroke-linejoin="round" />
+  <path d="M24 34h16M24 41h11" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" />
 </svg>

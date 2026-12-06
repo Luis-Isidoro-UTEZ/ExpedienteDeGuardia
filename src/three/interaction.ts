@@ -1,10 +1,15 @@
 import * as THREE from "three";
+import {
+  createGameSound,
+  type GameSoundController,
+  type SoundEffect,
+} from "../game/sound";
 
 export const CAMERA_LIMITS = {
-  minYaw: -0.58,
-  maxYaw: 0.58,
-  minPitch: -0.28,
-  maxPitch: 0.22,
+  minYaw: -0.62,
+  maxYaw: 0.62,
+  minPitch: -0.3,
+  maxPitch: 0.24,
 } as const;
 
 export function clampAngle(value: number, min: number, max: number): number {
@@ -18,145 +23,48 @@ export interface SoundCueOptions {
 
 export interface SoundCue {
   unlock: () => void;
-  play: (kind?: "select" | "hover") => void;
+  play: (kind?: SoundEffect) => void;
   setMuted: (muted: boolean) => void;
   isMuted: () => boolean;
   dispose: () => void;
 }
 
-/**
- * Gestor de audio breve tras un gesto del jugador.
- * Usa un archivo en `public/audio/` si se proporciona `src` y cae de forma
- * limpia a un tono sintetizado con Web Audio API cuando no existe archivo o falla.
- */
 export function createSoundCue(options: SoundCueOptions = {}): SoundCue {
-  let muted = Boolean(options.initialMuted);
-  let audioContext: AudioContext | null = null;
-  let audioElement: HTMLAudioElement | null = null;
-  let audioElementFailed = false;
-  let disposed = false;
-
-  const ensureContext = (): AudioContext | null => {
-    if (disposed || typeof window === "undefined") return null;
-    const AudioCtx =
-      window.AudioContext ??
-      (window as Window & { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return null;
-    if (!audioContext) {
-      audioContext = new AudioCtx();
-    }
-    if (audioContext.state === "suspended") {
-      void audioContext.resume().catch(() => {});
-    }
-    return audioContext;
+  const controller: GameSoundController = createGameSound(
+    Boolean(options.initialMuted),
+  );
+  return {
+    unlock: () => controller.unlock(),
+    play: (kind: SoundEffect = "evidence") => controller.play(kind),
+    setMuted: (muted: boolean) => controller.setMuted(muted),
+    isMuted: () => controller.isMuted(),
+    dispose: () => controller.dispose(),
   };
+}
 
-  const playSynthesizedTone = (kind: "select" | "hover"): void => {
-    const ctx = ensureContext();
-    if (!ctx || disposed) return;
+export interface InteractableMetadata {
+  id: string;
+  noun: string;
+  verb: string;
+  keyHint: string;
+  isEvidence: boolean;
+  focusOffset?: THREE.Vector3;
+}
 
-    const now = ctx.currentTime;
-    const gain = ctx.createGain();
-    gain.connect(ctx.destination);
+export interface FocusedTarget {
+  id: string;
+  noun: string;
+  verb: string;
+  keyHint: string;
+  isEvidence: boolean;
+  screenX: number;
+  screenY: number;
+}
 
-    if (kind === "hover") {
-      const osc = ctx.createOscillator();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(520, now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.03, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
-      osc.connect(gain);
-      osc.start(now);
-      osc.stop(now + 0.065);
-      return;
-    }
-
-    // Dos notas breves de confirmación para el hallazgo de evidencia.
-    const notes = [
-      { freq: 659.25, start: 0, duration: 0.09, peak: 0.1 },
-      { freq: 880, start: 0.075, duration: 0.14, peak: 0.11 },
-    ];
-    for (const note of notes) {
-      const osc = ctx.createOscillator();
-      const noteGain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(note.freq, now + note.start);
-      noteGain.gain.setValueAtTime(0.0001, now + note.start);
-      noteGain.gain.exponentialRampToValueAtTime(
-        note.peak,
-        now + note.start + 0.014,
-      );
-      noteGain.gain.exponentialRampToValueAtTime(
-        0.0001,
-        now + note.start + note.duration,
-      );
-      osc.connect(noteGain);
-      noteGain.connect(ctx.destination);
-      osc.start(now + note.start);
-      osc.stop(now + note.start + note.duration + 0.01);
-    }
-  };
-
-  const unlock = (): void => {
-    if (disposed || muted) return;
-    ensureContext();
-  };
-
-  const play = (kind: "select" | "hover" = "select"): void => {
-    if (disposed || muted) return;
-    if (kind === "select" && options.src && !audioElementFailed) {
-      try {
-        if (!audioElement) {
-          audioElement = new Audio(options.src);
-          audioElement.preload = "auto";
-          audioElement.addEventListener("error", () => {
-            audioElementFailed = true;
-          });
-        }
-        audioElement.currentTime = 0;
-        const promise = audioElement.play();
-        if (promise) {
-          void promise.catch(() => {
-            audioElementFailed = true;
-            playSynthesizedTone(kind);
-          });
-        }
-        return;
-      } catch {
-        audioElementFailed = true;
-      }
-    }
-    playSynthesizedTone(kind);
-  };
-
-  const setMuted = (nextMuted: boolean): void => {
-    muted = nextMuted;
-    if (muted && audioElement) {
-      audioElement.pause();
-      audioElement.currentTime = 0;
-    }
-  };
-
-  const isMuted = (): boolean => muted;
-
-  const dispose = (): void => {
-    disposed = true;
-    if (audioElement) {
-      audioElement.pause();
-      audioElement.removeAttribute("src");
-      audioElement.load();
-      audioElement = null;
-    }
-    if (audioContext) {
-      const ctx = audioContext;
-      audioContext = null;
-      void ctx.close().catch(() => {});
-    }
-  };
-
-  return { unlock, play, setMuted, isMuted, dispose };
+export interface CameraTargetPreset {
+  position: THREE.Vector3;
+  yaw: number;
+  pitch: number;
 }
 
 export interface CameraRigOptions {
@@ -165,28 +73,33 @@ export interface CameraRigOptions {
   basePosition: THREE.Vector3;
   defaultYaw: number;
   defaultPitch: number;
-  zoomPosition: THREE.Vector3;
-  zoomYaw: number;
-  zoomPitch: number;
+  zoomTargets: Record<string, CameraTargetPreset>;
   interactables: THREE.Object3D[];
-  onSelect: (evidenceId: string) => void;
-  onHover?: (evidenceId: string | null) => void;
+  onSelect: (meta: InteractableMetadata) => void;
+  onFocusChange?: (target: FocusedTarget | null) => void;
   onUserGesture?: () => void;
 }
 
 export interface CameraController {
   rotateBy: (deltaYaw: number, deltaPitch?: number) => void;
   centerView: () => void;
-  zoomToTarget: () => void;
+  zoomToTarget: (targetId: string) => void;
+  setActive: (active: boolean) => void;
   update: (deltaSeconds: number) => void;
   dispose: () => void;
 }
 
-function findEvidenceId(object: THREE.Object3D | null): string | null {
+function findInteractable(
+  object: THREE.Object3D | null,
+): { meta: InteractableMetadata; root: THREE.Object3D } | null {
   let current: THREE.Object3D | null = object;
   while (current) {
-    const id = current.userData?.evidenceId;
-    if (typeof id === "string" && id.length > 0) return id;
+    const meta = current.userData?.interactable as
+      | InteractableMetadata
+      | undefined;
+    if (meta && typeof meta.id === "string" && meta.id.length > 0) {
+      return { meta, root: current };
+    }
     current = current.parent;
   }
   return null;
@@ -194,7 +107,8 @@ function findEvidenceId(object: THREE.Object3D | null): string | null {
 
 /**
  * Controla la cámara en primera persona con límites estrictos, arrastre,
- * navegación por teclado, raycasting de hover/selección y transición de zoom.
+ * navegación por teclado, raycasting dual (puntero + retícula central),
+ * proyección en pantalla para tooltips flotantes y zoom hacia objetivos.
  */
 export function createCameraController(
   options: CameraRigOptions,
@@ -205,12 +119,10 @@ export function createCameraController(
     basePosition,
     defaultYaw,
     defaultPitch,
-    zoomPosition,
-    zoomYaw,
-    zoomPitch,
+    zoomTargets,
     interactables,
     onSelect,
-    onHover,
+    onFocusChange,
     onUserGesture,
   } = options;
 
@@ -230,52 +142,117 @@ export function createCameraController(
   let targetPitch = currentPitch;
   let zoomProgress = 0;
   let targetZoom = 0;
+  let activeZoomId: string | null = null;
+  let isActive = false;
+  let elapsed = 0;
 
   let activePointerId: number | null = null;
   let lastX = 0;
   let lastY = 0;
   let dragDistance = 0;
   let suppressClick = false;
-  let hoveredId: string | null = null;
+  let pointerInside = false;
+  let lastPointerClientX = 0;
+  let lastPointerClientY = 0;
+
+  let focusedId: string | null = null;
+  let focusedRoot: THREE.Object3D | null = null;
+  let focusedMeta: InteractableMetadata | null = null;
+  let lastEmittedKey = "";
 
   const raycaster = new THREE.Raycaster();
-  const pointerNdc = new THREE.Vector2();
+  const ndc = new THREE.Vector2();
+  const worldPos = new THREE.Vector3();
+  const projected = new THREE.Vector3();
+  const currentZoomPos = new THREE.Vector3().copy(basePosition);
 
   const updateCursor = (): void => {
+    if (!isActive) {
+      canvas.style.cursor = "default";
+      return;
+    }
     if (activePointerId !== null && dragDistance > 6) {
       canvas.style.cursor = "grabbing";
-    } else if (hoveredId) {
+    } else if (focusedId) {
       canvas.style.cursor = "pointer";
     } else {
       canvas.style.cursor = "grab";
     }
   };
 
-  const hitTest = (clientX: number, clientY: number): string | null => {
-    const bounds = canvas.getBoundingClientRect();
-    if (bounds.width <= 0 || bounds.height <= 0) return null;
-    pointerNdc.set(
-      ((clientX - bounds.left) / bounds.width) * 2 - 1,
-      -((clientY - bounds.top) / bounds.height) * 2 + 1,
-    );
-    raycaster.setFromCamera(pointerNdc, camera);
+  const hitTestNdc = (
+    x: number,
+    y: number,
+  ): { meta: InteractableMetadata; root: THREE.Object3D } | null => {
+    ndc.set(x, y);
+    raycaster.setFromCamera(ndc, camera);
     const hits = raycaster.intersectObjects(interactables, true);
     for (const hit of hits) {
-      const id = findEvidenceId(hit.object);
-      if (id) return id;
+      const found = findInteractable(hit.object);
+      if (found) return found;
     }
     return null;
   };
 
-  const setHovered = (nextId: string | null): void => {
-    if (hoveredId === nextId) return;
-    hoveredId = nextId;
-    onHover?.(nextId);
-    updateCursor();
+  const hitTestClient = (
+    clientX: number,
+    clientY: number,
+  ): { meta: InteractableMetadata; root: THREE.Object3D } | null => {
+    const bounds = canvas.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) return null;
+    const x = ((clientX - bounds.left) / bounds.width) * 2 - 1;
+    const y = -((clientY - bounds.top) / bounds.height) * 2 + 1;
+    return hitTestNdc(x, y);
+  };
+
+  const emitFocus = (): void => {
+    if (!isActive || !focusedMeta || !focusedRoot || targetZoom > 0.5) {
+      if (lastEmittedKey !== "") {
+        lastEmittedKey = "";
+        onFocusChange?.(null);
+      }
+      return;
+    }
+    focusedRoot.getWorldPosition(worldPos);
+    if (focusedMeta.focusOffset) {
+      worldPos.add(focusedMeta.focusOffset);
+    }
+    projected.copy(worldPos).project(camera);
+    const rawX = (projected.x * 0.5 + 0.5) * 100;
+    const rawY = (-projected.y * 0.5 + 0.5) * 100;
+    const screenX = Math.round(clampAngle(rawX, 18, 82) * 2) / 2;
+    const screenY = Math.round(clampAngle(rawY, 22, 74) * 2) / 2;
+    const key = `${focusedMeta.id}:${screenX}:${screenY}`;
+    if (key !== lastEmittedKey) {
+      lastEmittedKey = key;
+      onFocusChange?.({
+        id: focusedMeta.id,
+        noun: focusedMeta.noun,
+        verb: focusedMeta.verb,
+        keyHint: focusedMeta.keyHint,
+        isEvidence: focusedMeta.isEvidence,
+        screenX,
+        screenY,
+      });
+    }
+  };
+
+  const setFocused = (
+    found: { meta: InteractableMetadata; root: THREE.Object3D } | null,
+  ): void => {
+    const nextId = found?.meta.id ?? null;
+    if (focusedId !== nextId) {
+      focusedId = nextId;
+      focusedMeta = found?.meta ?? null;
+      focusedRoot = found?.root ?? null;
+      updateCursor();
+    }
+    emitFocus();
   };
 
   const rotateBy = (deltaYaw: number, deltaPitch = 0): void => {
     targetZoom = 0;
+    activeZoomId = null;
     targetYaw = clampAngle(
       targetYaw + deltaYaw,
       CAMERA_LIMITS.minYaw,
@@ -290,6 +267,7 @@ export function createCameraController(
 
   const centerView = (): void => {
     targetZoom = 0;
+    activeZoomId = null;
     targetYaw = clampAngle(
       defaultYaw,
       CAMERA_LIMITS.minYaw,
@@ -302,17 +280,36 @@ export function createCameraController(
     );
   };
 
-  const zoomToTarget = (): void => {
+  const zoomToTarget = (targetId: string): void => {
+    const preset = zoomTargets[targetId] ?? Object.values(zoomTargets)[0];
+    if (!preset) return;
+    activeZoomId = targetId;
+    currentZoomPos.copy(preset.position);
     targetZoom = 1;
-    targetYaw = clampAngle(zoomYaw, CAMERA_LIMITS.minYaw, CAMERA_LIMITS.maxYaw);
+    targetYaw = clampAngle(
+      preset.yaw,
+      CAMERA_LIMITS.minYaw,
+      CAMERA_LIMITS.maxYaw,
+    );
     targetPitch = clampAngle(
-      zoomPitch,
+      preset.pitch,
       CAMERA_LIMITS.minPitch,
       CAMERA_LIMITS.maxPitch,
     );
+    setFocused(null);
+  };
+
+  const setActive = (nextActive: boolean): void => {
+    isActive = nextActive;
+    if (!isActive) {
+      pointerInside = false;
+      setFocused(null);
+    }
+    updateCursor();
   };
 
   const onPointerDown = (event: PointerEvent): void => {
+    if (!isActive) return;
     if (event.button !== 0 && event.pointerType === "mouse") return;
     onUserGesture?.();
     activePointerId = event.pointerId;
@@ -331,6 +328,11 @@ export function createCameraController(
   };
 
   const onPointerMove = (event: PointerEvent): void => {
+    if (!isActive) return;
+    pointerInside = true;
+    lastPointerClientX = event.clientX;
+    lastPointerClientY = event.clientY;
+
     if (activePointerId === event.pointerId) {
       const dx = event.clientX - lastX;
       const dy = event.clientY - lastY;
@@ -341,6 +343,7 @@ export function createCameraController(
       if (dragDistance > 6) {
         suppressClick = true;
         targetZoom = 0;
+        activeZoomId = null;
         const sensitivity = 0.0028;
         targetYaw = clampAngle(
           targetYaw - dx * sensitivity,
@@ -357,7 +360,7 @@ export function createCameraController(
       return;
     }
 
-    setHovered(hitTest(event.clientX, event.clientY));
+    setFocused(hitTestClient(event.clientX, event.clientY) ?? hitTestNdc(0, 0));
   };
 
   const finishPointer = (event: PointerEvent): void => {
@@ -376,22 +379,28 @@ export function createCameraController(
   };
 
   const onPointerLeave = (): void => {
-    if (activePointerId === null) setHovered(null);
+    pointerInside = false;
+    if (activePointerId === null) {
+      setFocused(hitTestNdc(0, 0));
+    }
   };
 
   const onClick = (event: MouseEvent): void => {
+    if (!isActive) return;
     if (suppressClick) {
       suppressClick = false;
       return;
     }
     onUserGesture?.();
-    const id = hitTest(event.clientX, event.clientY);
-    if (!id) return;
-    zoomToTarget();
-    onSelect(id);
+    const found =
+      hitTestClient(event.clientX, event.clientY) ?? hitTestNdc(0, 0);
+    if (!found) return;
+    zoomToTarget(found.meta.id);
+    onSelect(found.meta);
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (!isActive) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const target = event.target as HTMLElement | null;
     if (target !== canvas) return;
@@ -431,27 +440,41 @@ export function createCameraController(
         rotateBy(0, -pitchStep);
         break;
       case "Enter":
-      case " ":
-        if (target === canvas && interactables.length > 0) {
-          event.preventDefault();
-          onUserGesture?.();
-          const id = findEvidenceId(interactables[0]);
-          if (id) {
-            zoomToTarget();
-            onSelect(id);
-          }
+      case " ": {
+        event.preventDefault();
+        onUserGesture?.();
+        const found =
+          hitTestNdc(0, 0) ??
+          (interactables[0] ? findInteractable(interactables[0]) : null);
+        if (found) {
+          zoomToTarget(found.meta.id);
+          onSelect(found.meta);
         }
         break;
+      }
+      case "Escape": {
+        if (activeZoomId) {
+          event.preventDefault();
+          centerView();
+        }
+        break;
+      }
     }
   };
 
   const applyImmediate = (): void => {
-    camera.position.copy(basePosition).lerp(zoomPosition, zoomProgress);
-    camera.rotation.set(currentPitch, currentYaw, 0, "YXZ");
+    const idleSway = isActive ? 0 : Math.sin(elapsed * 0.45) * 0.018;
+    const idleBob = isActive ? 0 : Math.cos(elapsed * 0.35) * 0.008;
+    camera.position
+      .copy(basePosition)
+      .lerp(currentZoomPos, zoomProgress)
+      .add(new THREE.Vector3(0, idleBob, 0));
+    camera.rotation.set(currentPitch, currentYaw + idleSway, 0, "YXZ");
   };
 
   const update = (deltaSeconds: number): void => {
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.1);
+    elapsed += dt;
     const smoothing = 1 - Math.exp(-9 * dt);
     currentYaw += (targetYaw - currentYaw) * smoothing;
     currentPitch += (targetPitch - currentPitch) * smoothing;
@@ -469,6 +492,16 @@ export function createCameraController(
     );
 
     applyImmediate();
+
+    if (isActive && activePointerId === null && targetZoom < 0.5) {
+      const found = pointerInside
+        ? (hitTestClient(lastPointerClientX, lastPointerClientY) ??
+          hitTestNdc(0, 0))
+        : hitTestNdc(0, 0);
+      setFocused(found);
+    } else if (focusedId) {
+      emitFocus();
+    }
   };
 
   applyImmediate();
@@ -493,5 +526,5 @@ export function createCameraController(
     canvas.style.cursor = "";
   };
 
-  return { rotateBy, centerView, zoomToTarget, update, dispose };
+  return { rotateBy, centerView, zoomToTarget, setActive, update, dispose };
 }

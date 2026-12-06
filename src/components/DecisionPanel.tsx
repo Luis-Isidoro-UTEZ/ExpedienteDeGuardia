@@ -1,5 +1,5 @@
 import { questionPath } from "../content/bank";
-
+import type { SoundEffect } from "../game/sound";
 import type { Choice, Question } from "../game/types";
 
 interface DecisionPanelProps {
@@ -9,6 +9,7 @@ interface DecisionPanelProps {
   onSelectChoice: (choiceId: string) => void;
   onContinue: () => void;
   continueLabel: string;
+  onSound?: (effect: SoundEffect) => void;
 }
 
 export default function DecisionPanel({
@@ -18,6 +19,7 @@ export default function DecisionPanel({
   onSelectChoice,
   onContinue,
   continueLabel,
+  onSound,
 }: DecisionPanelProps) {
   if (!selectedChoice) {
     return (
@@ -33,14 +35,19 @@ export default function DecisionPanel({
 
         <fieldset class="options choice-fieldset">
           <legend class="prompt-heading">{question.prompt}</legend>
-          {question.choices.map((choice) => (
+          {question.choices.map((choice, index) => (
             <button
               type="button"
               class="choice-button"
               key={choice.id}
+              onMouseEnter={() => onSound?.("hover")}
+              onFocus={() => onSound?.("hover")}
               onClick={() => onSelectChoice(choice.id)}
             >
-              {choice.action}
+              <span class="choice-key" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <span class="choice-label">{choice.action}</span>
             </button>
           ))}
         </fieldset>
@@ -64,6 +71,7 @@ export default function DecisionPanel({
             ? "Decisión justificada"
             : "Decisión con consecuencias adversas"}
         </span>
+        <span class="mono-tag">{question.id}</span>
       </div>
 
       <div class="facts-box">
@@ -101,8 +109,17 @@ export default function DecisionPanel({
       </section>
 
       <div class="action-bar">
-        <button type="button" class="btn-primary" onClick={onContinue}>
-          {continueLabel}
+        <button
+          type="button"
+          class="btn-primary"
+          onMouseEnter={() => onSound?.("hover")}
+          onFocus={() => onSound?.("hover")}
+          onClick={onContinue}
+        >
+          <span>{continueLabel}</span>
+          <span class="btn-arrow" aria-hidden="true">
+            →
+          </span>
         </button>
         <a
           class="btn-link"

@@ -3,17 +3,29 @@ import type { TerminalScreenContent } from "../three/scenes/inspectionRoom";
 import { questions } from "./bank";
 
 export const speakers = {
-  Mar: { name: "Mar", role: "Supervisora de tienda", portrait: "/art/mar.png" },
-  Inés: { name: "Inés", role: "Soporte técnico", portrait: "/art/ines.png" },
+  Mar: {
+    name: "Mar",
+    role: "Supervisora de tienda",
+    portrait: "/art/mar.webp",
+    accent: "warm" as const,
+  },
+  Inés: {
+    name: "Inés",
+    role: "Soporte técnico",
+    portrait: "/art/ines.webp",
+    accent: "cyan" as const,
+  },
   Clienta: {
     name: "Clienta",
     role: "Llamada entrante",
-    portrait: "/art/llamada.png",
+    portrait: "/art/llamada.webp",
+    accent: "signal" as const,
   },
   Vecina: {
     name: "Vecina",
     role: "Llamada entrante",
-    portrait: "/art/llamada.png",
+    portrait: "/art/llamada.webp",
+    accent: "signal" as const,
   },
 };
 

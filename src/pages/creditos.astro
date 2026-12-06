@@ -2,25 +2,97 @@
 import record from "../../CREDITS.md?raw";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
-const dependencies =
-  record
-    .split("## Dependencias")[1]
-    ?.split("\n")
-    .filter((line) => line.startsWith("| ["))
-    .map((line) => {
-      const [, label, version, license] = line
+function parseSectionTable(sectionTitle: string) {
+  const after = record.split(`## ${sectionTitle}`)[1];
+  if (!after) return [];
+  const block = after.split(/\r?\n## /)[0];
+  return block
+    .split(/\r?\n/)
+    .filter(
+      (line) =>
+        line.startsWith("| ") &&
+        !line.startsWith("| ---") &&
+        !line.startsWith("| Recurso") &&
+        !line.startsWith("| Dependencia"),
+    )
+    .map((line) =>
+      line
         .split("|")
-        .map((cell) => cell.trim());
-      const link = /\[(.+)\]\((.+)\)/.exec(label);
-      return { name: link?.[1] ?? label, href: link?.[2], version, license };
-    }) ?? [];
+        .slice(1, -1)
+        .map((cell) => cell.trim()),
+    );
+}
+
+function parseLink(cell: string) {
+  const match = /\[([^\]]+)\]\(([^)]+)\)/.exec(cell);
+  return match
+    ? { text: match[1], href: match[2] }
+    : { text: cell, href: undefined };
+}
+
+const originalArt = parseSectionTable("Arte original del proyecto").map(
+  ([name, file, author, license, notes]) => ({
+    name,
+    file: parseLink(file).text,
+    author,
+    license,
+    notes,
+  }),
+);
+
+const thirdParty = parseSectionTable("Recursos de terceros en `public/`").map(
+  ([name, files, author, source, license, changes]) => ({
+    name,
+    files: files.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"),
+    author,
+    source: parseLink(source),
+    license: parseLink(license),
+    changes,
+  }),
+);
+
+const dependencies = parseSectionTable(
+  "Dependencias de desarrollo y ejecución",
+).map(([label, version, license]) => {
+  const link = parseLink(label);
+  return { name: link.text, href: link.href, version, license };
+});
 ---
 <BaseLayout title="Créditos · Expediente de guardia">
   <a class="back-link" href="/">‹ Menú</a>
-  <h1>Créditos</h1>
-  <p>Proyecto académico de Luis Isidoro para Ética y Legislación en las TI.</p>
-  <p>El equipo del proyecto creó la ilustración de portada, los retratos de Mar e Inés y la ficha de llamada. La geometría, las texturas de la sala y el tono de la terminal se generan en el navegador.</p>
-  <h2>Software</h2>
-  <ul>{dependencies.map(({ name, href, version, license }) => <li><a href={href}>{name}</a> {version} · {license}</li>)}</ul>
-  <p>La licencia final de la obra original está pendiente de formalización.</p>
+  <h1>Créditos y licencias</h1>
+  <p>Proyecto académico de Luis Isidoro para Ética y Legislación en las TI. Presupuesto total: $0 MXN.</p>
+
+  <h2>Arte original del proyecto</h2>
+  <ul class="credits-list">
+    {originalArt.map((item) => (
+      <li>
+        <strong>{item.name}</strong> (<code>{item.file}</code>) · {item.author} · {item.license}. {item.notes}
+      </li>
+    ))}
+  </ul>
+
+  <h2>Recursos de terceros (CC0 1.0)</h2>
+  <ul class="credits-list">
+    {thirdParty.map((item) => (
+      <li>
+        <strong>{item.name}</strong> · Autor: {item.author} · Procedencia:{" "}
+        {item.source.href ? <a href={item.source.href} target="_blank" rel="noopener noreferrer">{item.source.text}</a> : item.source.text}{" "}
+        · Licencia:{" "}
+        {item.license.href ? <a href={item.license.href} target="_blank" rel="noopener noreferrer">{item.license.text}</a> : item.license.text}
+        <br />
+        <small>Archivos: <code>{item.files}</code> · {item.changes}</small>
+      </li>
+    ))}
+  </ul>
+
+  <h2>Software y bibliotecas</h2>
+  <ul class="credits-list">
+    {dependencies.map(({ name, href, version, license }) => (
+      <li>
+        {href ? <a href={href} target="_blank" rel="noopener noreferrer">{name}</a> : name} {version} · {license}
+      </li>
+    ))}
+  </ul>
+  <p>La propuesta de licencia para obra propia es MIT en código y CC BY-NC 4.0 en guion, preguntas y arte, pendiente de formalización definitiva por los titulares.</p>
 </BaseLayout>
