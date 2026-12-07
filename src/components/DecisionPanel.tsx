@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { questionPath } from "../content/bank";
-import { reactionLineFor, type Speaker } from "../content/campaign";
+import type { Speaker } from "../content/campaign";
 import type { SoundEffect } from "../game/sound";
 import type { Choice, Question } from "../game/types";
 import { useTypewriter } from "./DialoguePanel";
@@ -8,7 +8,6 @@ import { useTypewriter } from "./DialoguePanel";
 interface DecisionPanelProps {
   speaker: Speaker;
   question: Question;
-  closingReplies: Record<string, string>;
   selectedChoice?: Choice;
   onSelectChoice: (choiceId: string) => void;
   onContinue: () => void;
@@ -21,7 +20,6 @@ interface DecisionPanelProps {
 export default function DecisionPanel({
   speaker,
   question,
-  closingReplies,
   selectedChoice,
   onSelectChoice,
   onContinue,
@@ -36,17 +34,10 @@ export default function DecisionPanel({
     setShowSources(false);
   }, [question.id, selectedChoice?.id]);
 
-  const reactionText = selectedChoice
-    ? reactionLineFor(
-        speaker,
-        question.id,
-        selectedChoice.defensible,
-        closingReplies,
-        selectedChoice.id,
-      )
-    : "";
-
-  const { visibleText, done, finishNow } = useTypewriter(reactionText, onSound);
+  const { visibleText, done, finishNow } = useTypewriter(
+    selectedChoice?.reply ?? "",
+    onSound,
+  );
 
   if (!selectedChoice) {
     return (
@@ -68,7 +59,7 @@ export default function DecisionPanel({
               <span class="vn-choice-num" aria-hidden="true">
                 {index + 1}
               </span>
-              <span class="vn-choice-text">{choice.action}</span>
+              <span class="vn-choice-text">{choice.line}</span>
             </button>
           ))}
         </fieldset>
@@ -77,7 +68,7 @@ export default function DecisionPanel({
           <div class="vn-nameplate">
             <span class="vn-speaker-name">Tu respuesta</span>
             <span class="vn-speaker-role">
-              {speaker.name} espera tu decisión · {question.id}
+              {speaker.name} espera tu respuesta · {question.id}
             </span>
           </div>
 
@@ -87,7 +78,7 @@ export default function DecisionPanel({
             </p>
           )}
 
-          <p class="vn-prompt-line">{question.prompt}</p>
+          <p class="vn-prompt-line">{question.testimony.split(" — ")[0]}</p>
 
           <div class="vn-box-footer">
             <div class="vn-utility-strip">
@@ -107,7 +98,7 @@ export default function DecisionPanel({
                 Pausa <kbd>Esc</kbd>
               </button>
             </div>
-            <span class="vn-choose-hint">Elige una respuesta arriba</span>
+            <span class="vn-choose-hint">Elige lo que vas a decir</span>
           </div>
         </div>
       </div>
@@ -144,6 +135,9 @@ export default function DecisionPanel({
       )}
 
       <div class={`vn-box is-feedback accent-${speaker.accent}`}>
+        <p class="vn-context-whisper">
+          <strong>Tú</strong> · {selectedChoice.line}
+        </p>
         <div class="vn-feedback-top">
           <div class="vn-nameplate">
             <span class="vn-speaker-name">{speaker.name}</span>

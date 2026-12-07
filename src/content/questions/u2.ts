@@ -16,6 +16,7 @@ export const captureQuestion = {
   topics: ["Privacidad", "Protección de datos personales", "Control de acceso"],
   facts:
     "Una tienda mexicana investiga un cobro duplicado. La encargada de guardia tiene autorización para conservar el comprobante en el expediente mientras se aclara el incidente. El equipo de caja solo necesita el folio y los dos cargos para cotejar la operación.",
+  leadIn: "¿Qué datos le hacen falta al relevo, Mar?",
   testimony:
     "«Caja cambia de turno en diez minutos. ¿Me pasas la captura para que puedan revisar los cargos?» — Mar, supervisora",
   evidence: {
@@ -31,6 +32,9 @@ export const captureQuestion = {
       id: "original",
       action:
         "Dar acceso al original en el canal de caja durante el cambio de turno.",
+      line: "Te abro el original en el canal de caja, Mar. Avísame al terminar el relevo y cierro el acceso.",
+      reply:
+        "Ya cuadraron los cargos. Espera… copiaron en la bitácora el teléfono que salía abajo. Esa clienta ni siquiera hizo la compra.",
       defensible: false,
       consequence:
         "Caja confirma el cobro duplicado. Durante el relevo, una cajera copia en su bitácora el teléfono de la otra clienta.",
@@ -41,6 +45,9 @@ export const captureQuestion = {
       id: "copia",
       action:
         "Resguardar el original y entregar a caja una copia con solo el folio y los cargos.",
+      line: "Te paso una copia con el folio y los dos cargos. El original lo guardo aquí, por si hace falta investigarlo.",
+      reply:
+        "Con eso me alcanza. Ya cotejaron los dos cargos y nadie en caja tuvo que ver el otro teléfono.",
       defensible: true,
       consequence:
         "Caja coteja ambos cargos. El original queda disponible para el personal autorizado que investiga el incidente y el teléfono queda fuera de la bitácora del turno.",
@@ -64,14 +71,18 @@ export const otherUnitTwoQuestions: Question[] = [
     topics: ["Derecho a la información", "Máxima publicidad"],
     facts:
       "La tienda entregó terminales a un municipio. Una vecina quiere conocer el precio pagado con recursos públicos; no pide nombres ni teléfonos de clientes.",
+    leadIn: "¿La vecina pidió datos de clientes o cuánto pagó el municipio?",
     testimony:
-      "«El contrato está también en nuestro archivo. ¿A quién le solicito la versión pública?» — Inés",
+      "«Quiere saber cuánto costaron las terminales. Nosotros también guardamos el contrato. ¿A quién le pido la versión pública?» — Inés",
     prompt: "¿Qué vía orienta correctamente a la vecina?",
     choices: [
       {
         id: "tienda",
         action:
           "Exigir a la caja de la tienda que abra su archivo completo por haber vendido al municipio.",
+        line: "Yo le pediría a caja que abra todo el archivo. Al fin y al cabo, le vendimos al municipio.",
+        reply:
+          "En esa carpeta también están las ventas a particulares. ¿Todo eso le vamos a enseñar?",
         defensible: false,
         consequence:
           "La cajera tiene facturas de clientes particulares y carece de atribuciones para responder en nombre del municipio.",
@@ -82,6 +93,9 @@ export const otherUnitTwoQuestions: Question[] = [
         id: "autoridad",
         action:
           "Dirigir la solicitud a la autoridad que conserva el contrato y pedir las partidas de gasto.",
+        line: "La ayudo a pedirle al municipio la versión pública del contrato y las partidas de gasto. Ahí puede consultar el precio.",
+        reply:
+          "Eso le sirve. Le paso el nombre del contrato para que pueda identificarlo.",
         defensible: true,
         consequence:
           "La autoridad puede localizar el contrato y valorar qué partes corresponde entregar en versión pública.",
@@ -105,14 +119,18 @@ export const otherUnitTwoQuestions: Question[] = [
     ],
     facts:
       "La unidad municipal que compró las terminales consulta al equipo sobre un protocolo: solo entregaría información sobre gastos a quien pruebe un daño personal.",
+    leadIn: "¿Para qué le piden que explique en qué le perjudicó la compra?",
     testimony:
-      "«¿Por qué podría pedirla alguien que ni siquiera compró aquí?» — Mar",
+      "«Eso dice el formato del municipio. La vecina ni siquiera compró aquí. ¿También puede preguntar cuánto se gastó?» — Mar",
     prompt: "¿Qué cambio sugerirás al protocolo?",
     choices: [
       {
         id: "abrir",
         action:
           "Eliminar la exigencia de daño y documentar los límites aplicables a cada documento.",
+        line: "Sí. Yo quitaría esa casilla y revisaría en cada documento qué se puede entregar.",
+        reply:
+          "Entonces puede presentar la solicitud aunque el gasto no le haya costado dinero a ella personalmente.",
         defensible: true,
         consequence:
           "La vecina puede analizar el gasto y compartir su explicación con la comunidad.",
@@ -123,6 +141,9 @@ export const otherUnitTwoQuestions: Question[] = [
         id: "afectacion",
         action:
           "Mantener la exigencia de daño y aceptar una carta firmada como prueba.",
+        line: "Yo dejaría la casilla. Con que nos firme una carta diciendo cómo le afectó, seguimos el trámite.",
+        reply:
+          "Si lo único que quiere es saber el precio, no tiene qué escribir ahí.",
         defensible: false,
         consequence:
           "Quedan fuera las personas que buscan vigilar el gasto sin una pérdida personal.",
@@ -145,14 +166,18 @@ export const otherUnitTwoQuestions: Question[] = [
     topics: ["Libertad de expresión", "Privacidad"],
     facts:
       "Una clienta publica una reseña sobre el cobro duplicado. Incluye una opinión severa y una imagen con el teléfono de una empleada. Puedes pedir una edición a la autora.",
+    leadIn: "¿Qué parte de su reseña le preocupa?",
     testimony:
-      "«Quiero contar lo ocurrido sin perjudicar a quien me atendió.» — Clienta",
+      "«Me cobraron dos veces y quiero contarlo. Apenas vi que en la foto sale el teléfono de la muchacha que me atendió.» — Clienta",
     prompt: "¿Qué modificación propondrás?",
     choices: [
       {
         id: "editar",
         action:
           "Pedir que oculte el teléfono y conserve su relato sobre el cobro.",
+        line: "Puede dejar su reseña. Solo le pediría que tape el teléfono antes de volver a subir la imagen.",
+        reply:
+          "Eso sí lo puedo hacer. Quiero que se sepa lo del cobro, no que le llamen a ella.",
         defensible: true,
         consequence:
           "Otras personas pueden leer la crítica sin acceder al teléfono de la empleada.",
@@ -163,6 +188,8 @@ export const otherUnitTwoQuestions: Question[] = [
         id: "borrar",
         action:
           "Pedir que retire también la opinión como condición para investigar el cobro.",
+        line: "Le voy a pedir que quite también su opinión. En cuanto la retire, empiezo a revisar el cobro.",
+        reply: "¿Tengo que quedarme callada para que revisen mi cuenta?",
         defensible: false,
         consequence:
           "La clienta pierde una vía para contar su experiencia si quiere que revisen el cargo.",
@@ -182,14 +209,18 @@ export const otherUnitTwoQuestions: Question[] = [
     topics: ["Derecho de petición", "Jurisprudencia"],
     facts:
       "Una vecina presenta por escrito, pacífica y respetuosamente, una petición al municipio para revisar los cobros de un módulo público. Conserva su acuse.",
+    leadIn: "¿Qué le entregaron cuando presentó el escrito?",
     testimony:
-      "«¿El acuse quiere decir que ya aprobaron lo que pedí?» — Vecina",
+      "«Mi copia con un sello. Me la traje para enseñársela. ¿Eso quiere decir que ya aprobaron la revisión?» — Vecina",
     prompt: "¿Qué expectativa documentarás?",
     choices: [
       {
         id: "automatica",
         action:
           "Dar por aprobada la petición en cuanto la ventanilla selle el acuse.",
+        line: "Sí, con ese sello yo daría la revisión por aprobada. Puede avisarles a sus vecinos.",
+        reply:
+          "Entonces les voy a avisar. Pensé que todavía faltaba una respuesta.",
         defensible: false,
         consequence:
           "La vecina comunica una autorización que la autoridad aún no ha emitido.",
@@ -200,6 +231,9 @@ export const otherUnitTwoQuestions: Question[] = [
         id: "respuesta",
         action:
           "Explicar que corresponde un acuerdo escrito y su comunicación en breve término.",
+        line: "El sello le sirve para probar que lo recibieron. Guárdelo. El municipio debe darle una respuesta escrita y comunicársela en breve.",
+        reply:
+          "Ya entiendo qué me falta recibir. Voy a guardar la copia con la fecha.",
         defensible: true,
         consequence:
           "La vecina conserva el acuse para dar seguimiento a la respuesta de la autoridad.",
@@ -223,14 +257,18 @@ export const otherUnitTwoQuestions: Question[] = [
     ],
     facts:
       "La clienta cuyo teléfono quedó en la captura acredita su identidad ante la tienda y muestra que el número en su perfil es incorrecto. Hay un canal habilitado para solicitudes de titulares.",
+    leadIn: "¿Desde cuándo la llaman por esas compras?",
     testimony:
-      "«Me llaman por compras de otra persona. ¿Pueden corregir el registro?» — Clienta",
+      "«Ya expliqué que son de otra persona. En mi perfil sigue apareciendo mal el número. ¿Esta vez sí lo pueden corregir?» — Clienta",
     prompt: "¿Cómo encauzarás la solicitud?",
     choices: [
       {
         id: "anotar",
         action:
           "Anotar el número correcto solo en una libreta del turno para resolver llamadas futuras.",
+        line: "Voy a dejar el número correcto en la libreta, para que mi turno sepa a quién llamar.",
+        reply:
+          "¿Y cuando cambie el turno? Mi perfil va a seguir diciendo lo mismo.",
         defensible: false,
         consequence:
           "Queda una copia adicional y el sistema sigue enviando avisos al número incorrecto.",
@@ -241,6 +279,9 @@ export const otherUnitTwoQuestions: Question[] = [
         id: "rectificar",
         action:
           "Registrar la solicitud de rectificación y canalizarla al responsable para contrastar el dato y responder.",
+        line: "Le tomo la solicitud de rectificación. La paso a quien puede comprobar el dato, corregirlo y darle respuesta.",
+        reply:
+          "Sí, por favor. Quiero que revisen el registro que usan para llamarme.",
         defensible: true,
         consequence:
           "El trámite tiene seguimiento y el equipo puede verificar después la corrección para futuras comunicaciones.",
@@ -260,14 +301,17 @@ export const otherUnitTwoQuestions: Question[] = [
     topics: ["Propiedad intelectual", "Derecho de autor", "Licenciamiento"],
     facts:
       "Inés localiza en línea el código de un módulo de conciliación. Puede leerlo, pero no encuentra licencia ni autorización para incluirlo en la aplicación que entrega la tienda.",
+    leadIn: "¿El módulo traía una licencia junto al código?",
     testimony:
-      "«Si dejamos el enlace en créditos, ¿lo podemos distribuir?» — Inés",
+      "«Pude leer el código completo, pero no encontré la licencia. ¿Basta con dejar el enlace en los créditos?» — Inés",
     prompt: "¿Qué decisión incluirás en la revisión?",
     choices: [
       {
         id: "permiso",
         action:
           "Comprobar el permiso de reproducción y distribución o sustituir el módulo por uno autorizado.",
+        line: "Déjame comprobar si podemos copiarlo y entregarlo. Si no consigo permiso, usamos otro módulo que sí lo permita.",
+        reply: "Voy a sacar este de la entrega mientras lo averiguas.",
         defensible: true,
         consequence:
           "La entrega conserva evidencia del permiso aplicable a la versión incorporada.",
@@ -277,6 +321,9 @@ export const otherUnitTwoQuestions: Question[] = [
       {
         id: "creditos",
         action: "Copiar el módulo y atribuirlo en la pantalla de créditos.",
+        line: "Inclúyelo. Yo pongo el nombre del autor y el enlace en créditos.",
+        reply:
+          "El crédito ya está. Si nos piden el permiso para distribuirlo, ¿qué les enseño?",
         defensible: false,
         consequence:
           "El autor queda identificado, pero la tienda no puede documentar autorización para la copia distribuida.",
@@ -296,13 +343,18 @@ export const otherUnitTwoQuestions: Question[] = [
     topics: ["Propiedad industrial", "Marcas", "Patentes", "Derechos de autor"],
     facts:
       "La tienda planea lanzar un lector de comprobantes con un nombre distintivo, código propio y un nuevo mecanismo físico. Mar pide organizar la documentación.",
-    testimony: "«¿Con registrar el nombre ya protegimos todo el lector?» — Mar",
+    leadIn: "¿Qué partes del lector quieren proteger?",
+    testimony:
+      "«Tenemos el nombre, el programa y la pieza que mueve el recibo. ¿Con registrar el nombre cubrimos las tres?» — Mar",
     prompt: "¿Cómo separarás los elementos para su revisión?",
     choices: [
       {
         id: "distinguir",
         action:
           "Examinar el signo como marca, el programa como obra y el mecanismo según los requisitos de patentabilidad.",
+        line: "Voy a separar los papeles. Revisamos la marca para el nombre, la autoría del código y si el mecanismo cumple los requisitos de patente.",
+        reply:
+          "Entonces le pido a soporte los planos y el código. Con el logotipo solo cubro una parte.",
         defensible: true,
         consequence:
           "El equipo reúne muestras del signo, documentación del código y una descripción técnica del mecanismo.",
@@ -313,6 +365,9 @@ export const otherUnitTwoQuestions: Question[] = [
         id: "marca",
         action:
           "Usar el registro de marca como constancia de exclusividad sobre signo, código y mecanismo.",
+        line: "Yo usaría el registro de la marca para acreditar que todo el lector es nuestro, incluido el mecanismo.",
+        reply:
+          "En el registro solo aparece el nombre. No veo dónde describe la pieza.",
         defensible: false,
         consequence:
           "El expediente carece de análisis sobre autoría del código y patentabilidad del mecanismo.",
@@ -335,14 +390,18 @@ export const otherUnitTwoQuestions: Question[] = [
     topics: ["Auditoría de código", "Protección de datos", "Seguridad"],
     facts:
       "Inés te enseña una línea del nuevo módulo: al fallar un cobro escribe el perfil completo del cliente en un archivo de diagnóstico. Para conciliar solo se requieren el folio y un código de error.",
+    leadIn: "Cuando falla un cobro, ¿qué le queda a soporte en el archivo?",
     testimony:
-      "«En pruebas nos sirvió imprimirlo todo. ¿Lo dejamos en la entrega?» — Inés",
+      "«Todo el perfil del cliente. En las pruebas nos ahorraba tiempo. ¿Quieres que lo deje así para la entrega?» — Inés",
     prompt: "¿Qué hallazgo y corrección registrarás?",
     choices: [
       {
         id: "ocultar",
         action:
           "Ocultar el botón de descarga, pero mantener el perfil completo en el archivo.",
+        line: "Voy a ocultar el botón de descarga. Si soporte lo necesita, el perfil completo seguirá en el archivo.",
+        reply:
+          "Ya oculté el botón. Al abrir el archivo todavía puedo leer todo el perfil.",
         defensible: false,
         consequence:
           "La interfaz parece más discreta mientras el servidor sigue guardando información innecesaria.",
@@ -353,6 +412,9 @@ export const otherUnitTwoQuestions: Question[] = [
         id: "minimizar",
         action:
           "Limitar los campos al folio y error y verificar quién puede consultar el registro.",
+        line: "Para este error me bastan el folio y el código. Guarda esos dos campos y probemos quién puede abrir el archivo.",
+        reply:
+          "Voy a provocar un fallo de prueba. Así vemos qué se guarda y qué alcanza a leer una cuenta de caja.",
         defensible: true,
         consequence:
           "La prueba reproduce el fallo sin copiar el perfil completo al archivo.",
@@ -372,13 +434,18 @@ export const otherUnitTwoQuestions: Question[] = [
     topics: ["Norma interna", "Revisión de código", "Auditoría de licencias"],
     facts:
       "El módulo corregido está listo para distribución. Una dependencia cambió de versión y el registro de diagnóstico también cambió. La lista de revisión actual solo comprueba que el programa arranque.",
-    testimony: "«¿Qué tendría que dejar firmado el próximo turno?» — Mar",
+    leadIn: "Cuando cambia la versión, ¿qué comprueba ahora el relevo?",
+    testimony:
+      "«Que el módulo arranque. Esta vez cambiaron una dependencia y el registro de errores. ¿Qué me pides que firme?» — Mar",
     prompt: "¿Qué norma interna propondrás?",
     choices: [
       {
         id: "evidencia",
         action:
           "Exigir por versión el permiso de distribución, la revisión de campos registrados y la evidencia de la prueba de acceso.",
+        line: "Quiero ver el permiso de esta versión, los campos que guarda y la prueba de quién puede leerlos. Con eso firmamos la entrega.",
+        reply:
+          "Voy a pedir esos tres comprobantes junto con el número de versión.",
         defensible: true,
         consequence:
           "El relevo puede repetir la revisión y localizar la versión aprobada si cambia una dependencia.",
@@ -389,6 +456,9 @@ export const otherUnitTwoQuestions: Question[] = [
         id: "compila",
         action:
           "Aprobar automáticamente cada versión que compile y conserve los créditos de la anterior.",
+        line: "Yo la aprobaré si compila y siguen los créditos anteriores. Con eso podemos entregar hoy.",
+        reply:
+          "Arranca, sí. Del permiso de la dependencia nueva sigo sin tener noticia.",
         defensible: false,
         consequence:
           "El módulo funciona, pero quedan sin revisar los permisos de la versión nueva y los datos que registra.",

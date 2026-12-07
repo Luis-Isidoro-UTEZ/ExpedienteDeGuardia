@@ -21,13 +21,18 @@ export const unitThreeQuestions: Question[] = [
     ],
     facts:
       "Tras el cobro duplicado, el proveedor ofrece llevarse todas las terminales. Dos admiten reparación y una contiene el registro original del incidente. El lote se enviaría al extranjero.",
-    testimony: "«Si salen hoy, mañana tenemos cajas nuevas.» — Mar",
+    leadIn: "¿También se llevan la terminal donde quedó el registro del cobro?",
+    testimony:
+      "«El proveedor quiere el lote entero. Si se lo lleva hoy, mañana abrimos con cajas nuevas. ¿Le firmo la salida?» — Mar",
     prompt: "¿Qué condición pondrás al retiro del equipo?",
     choices: [
       {
         id: "donar",
         action:
           "Entregar el lote como donación y aceptar como constancia el recibo del transportista.",
+        line: "Sí, ponlo como donación. Yo me quedo con el recibo del transportista.",
+        reply:
+          "El camión se lleva todo. En el recibo no dice cuál tenía el registro.",
         defensible: false,
         consequence:
           "El lote sale mezclado y la tienda pierde la pista del equipo que podía repararse.",
@@ -38,6 +43,9 @@ export const unitThreeQuestions: Question[] = [
         id: "clasificar",
         action:
           "Preservar el registro, separar equipos reutilizables de residuos y verificar destino y autorizaciones antes del envío.",
+        line: "Espera con la firma. Yo resguardo el registro y separo las dos reparables. Antes de mandar el resto quiero saber adónde va y con qué permisos.",
+        reply:
+          "Aparto esas dos y le pido al proveedor los papeles del traslado.",
         defensible: true,
         consequence:
           "La tienda conserva la evidencia, repara dos cajas y documenta la entrega del material descartado.",
@@ -62,13 +70,18 @@ export const unitThreeQuestions: Question[] = [
     topics: ["Incidente técnico", "Falta ética", "Elementos de delito"],
     facts:
       "El folio 4821 muestra dos cargos. Un turno autorizó el reintento al no recibir confirmación de la primera operación. La clienta ya dejó un reclamo.",
-    testimony: "«Si hay dos cargos, ¿ponemos fraude en el reporte?» — Inés",
+    leadIn: "¿Qué vio la cajera antes de intentar el cobro otra vez?",
+    testimony:
+      "«La primera vez no apareció la confirmación. Ahora tengo dos cargos con el mismo folio. ¿Escribo fraude?» — Inés",
     prompt: "¿Cómo clasificarás el primer hallazgo?",
     choices: [
       {
         id: "abierto",
         action:
           "Registrar la duplicidad, conciliar los cargos y mantener abierta la hipótesis sobre su causa.",
+        line: "Escribe que hay dos cargos. Yo voy a conciliarlos y a revisar por qué no llegó la primera confirmación.",
+        reply:
+          "Guardo las dos horas. Con eso caja ya puede empezar a atender el reclamo.",
         defensible: true,
         consequence:
           "Caja puede atender el reclamo y la investigación conserva las dos marcas de tiempo.",
@@ -79,6 +92,9 @@ export const unitThreeQuestions: Question[] = [
         id: "imputar",
         action:
           "Atribuir fraude a la cajera que confirmó el segundo cargo y congelar su turno.",
+        line: "Yo lo reportaría como fraude de quien autorizó el segundo cargo. Detén su turno mientras lo aclaro.",
+        reply:
+          "Ya la retiraron de caja. La falla de confirmación sigue sin explicación.",
         defensible: false,
         consequence:
           "El relevo cree resuelta la causa y deja de revisar por qué falló la confirmación.",
@@ -102,13 +118,17 @@ export const unitThreeQuestions: Question[] = [
     topics: ["Estafa", "Engaño", "Patrimonio"],
     facts:
       "Mientras se aclara el folio, una persona ajena a la tienda promete a la clienta recuperar su dinero si paga una comisión. Ella transfiere el importe; la tienda confirma que nunca designó a ese gestor.",
-    testimony: "«Traía mi folio. Creí que trabajaba con ustedes.» — Clienta",
+    leadIn: "¿Qué le dijo la persona que le pidió la comisión?",
+    testimony:
+      "«Me leyó mi folio y me dijo que así recuperaba el dinero. Por eso le transferí. Creí que trabajaba con ustedes.» — Clienta",
     prompt: "¿Qué relación de hechos conservarás para la instancia competente?",
     choices: [
       {
         id: "nexo",
         action:
           "Vincular la falsa representación, el pago inducido y el destino recibido, y advertir por el canal oficial.",
+        line: "Entiendo por qué le creyó. ¿Me guarda el mensaje y el comprobante? Anotaré quién dijo ser y adónde llegó su pago. Avisaremos por el canal de la tienda.",
+        reply: "Sí. En el comprobante viene la cuenta que recibió mi dinero.",
         defensible: true,
         consequence:
           "La clienta conserva el comprobante y el reporte permite contrastar si alguien obtuvo un beneficio indebido.",
@@ -119,6 +139,9 @@ export const unitThreeQuestions: Question[] = [
         id: "importe",
         action:
           "Agregar la comisión al total del cobro duplicado y tratar todo como un solo error de caja.",
+        line: "Yo le sumo la comisión al reclamo de caja. Así pide todo su dinero en un solo folio.",
+        reply:
+          "Pero la comisión la mandé a otra cuenta. ¿Cómo la van a encontrar en la caja?",
         defensible: false,
         consequence:
           "La conciliación interna busca un pago que nunca entró a la tienda.",
@@ -140,13 +163,18 @@ export const unitThreeQuestions: Question[] = [
     topics: ["Defraudación", "Aprovechamiento de error", "Prevención"],
     facts:
       "Un reclamante diferente ve dos abonos por una sola devolución. Reconoce por escrito el error y pide a caja convertir el excedente en un vale para gastarlo. El vale aún no se emite.",
-    testimony: "«La autorización aparece dos veces; ¿libero las dos?» — Mar",
+    leadIn: "¿Ya le entregaste el vale?",
+    testimony:
+      "«Todavía lo tengo aquí. El cliente me escribió que vio dos abonos por una devolución. ¿Le libero los dos?» — Mar",
     prompt: "¿Qué debe hacer caja antes de emitir el vale?",
     choices: [
       {
         id: "liberar",
         action:
           "Emitir ambos vales porque el sistema los muestra autorizados y conciliarlos al cierre.",
+        line: "Veo las dos autorizaciones. Entrégale ambos vales y yo cuadro la diferencia al cierre.",
+        reply:
+          "Se los lleva ahora. Para el cierre ya puede haber gastado el segundo.",
         defensible: false,
         consequence:
           "El excedente puede gastarse antes de que el turno detecte la salida patrimonial.",
@@ -157,6 +185,8 @@ export const unitThreeQuestions: Question[] = [
         id: "retener",
         action:
           "Pausar el segundo vale y contrastar los abonos con el comprobante y con lo dicho por el reclamante.",
+        line: "Espera con el segundo. Quiero ver el comprobante y el mensaje donde él mismo señaló el abono de más.",
+        reply: "Dejo ese vale pendiente. Te paso el mensaje tal como llegó.",
         defensible: true,
         consequence:
           "Caja evita entregar el excedente y deja trazabilidad del conocimiento del error.",
@@ -176,8 +206,9 @@ export const unitThreeQuestions: Question[] = [
     topics: ["Daños informáticos", "Pérdida de información", "Integridad"],
     facts:
       "Aparece un intervalo sin registros en una caja protegida por control de acceso. El turno acusa a Inés de borrarlos; ella muestra que la terminal había perdido corriente.",
+    leadIn: "Inés, ¿qué ves en la copia de respaldo?",
     testimony:
-      "«La pantalla está vacía, pero el respaldo tiene otra hora.» — Inés",
+      "«Mi sesión fue la última. Ya me preguntaron qué borré. Mira el folio en el respaldo y luego la hora que marca la caja.» — Inés",
     evidence: {
       id: "respaldo-caja",
       label: "Hora del respaldo",
@@ -190,6 +221,9 @@ export const unitThreeQuestions: Question[] = [
         id: "contrastar",
         action:
           "Resguardar las dos copias y cotejar reloj, energía, permisos y eventos antes de atribuir el vacío.",
+        line: "Te escucho. Guardemos las dos versiones. Quiero cotejar las horas, el corte de luz y quién tenía acceso antes de señalar a alguien.",
+        reply:
+          "Al buscar con la hora del respaldo, encuentro parte de lo que faltaba. Queda otro tramo por revisar.",
         defensible: true,
         consequence:
           "El registro desplazado explica parte del hueco; los eventos restantes siguen bajo investigación.",
@@ -200,6 +234,9 @@ export const unitThreeQuestions: Question[] = [
         id: "restaurar",
         action:
           "Reemplazar el historial por el respaldo y señalar a quien tuvo la última sesión.",
+        line: "Voy a restaurar el respaldo y dejaré en el reporte el nombre de la última sesión.",
+        reply:
+          "Ahí aparece mi nombre. Ahora que reemplazaste el historial, ¿con qué comparo la copia?",
         defensible: false,
         consequence:
           "El tablero vuelve a mostrar datos, pero la comparación original ya no es reproducible.",
@@ -223,14 +260,18 @@ export const unitThreeQuestions: Question[] = [
     topics: ["Delitos contra la propiedad intelectual", "Escala comercial"],
     facts:
       "Un proveedor ofrece cientos de copias de un programa de conciliación ajeno. El titular confirma que jamás autorizó esa distribución y entrega comprobantes de ventas recientes en México.",
+    leadIn: "¿Qué respondió quien hizo el programa de conciliación?",
     testimony:
-      "«Al lote le falta licencia. ¿Es lo mismo que olvidar un crédito?» — Mar",
+      "«Que nunca autorizó esas ventas. El proveedor ya ofreció cientos de copias. ¿Se arregla poniendo el crédito?» — Mar",
     prompt: "¿Qué información justifica escalar el caso?",
     choices: [
       {
         id: "credito",
         action:
           "Tratarlo como una omisión de atribución y pedir al proveedor que añada el nombre del titular.",
+        line: "Voy a pedirle al proveedor que ponga el nombre del titular en cada copia. Así queda reconocida la autoría.",
+        reply:
+          "El nombre sí aparecerá, pero mañana puede seguir vendiendo el mismo lote.",
         defensible: false,
         consequence:
           "Las ventas continuarían aun cuando el titular negó el permiso de distribuir.",
@@ -241,6 +282,9 @@ export const unitThreeQuestions: Question[] = [
         id: "escala",
         action:
           "Documentar la obra protegida, la distribución a escala comercial y la ausencia de autorización.",
+        line: "Voy a reunir los comprobantes de venta, identificar la obra y adjuntar la respuesta del titular. Jurídico necesita ver qué se vendió sin permiso.",
+        reply:
+          "Te paso los comprobantes de México. Ahí se ven las ventas que menciona el titular.",
         defensible: true,
         consequence:
           "El área jurídica recibe hechos contrastables para examinar el supuesto penal federal.",
@@ -263,14 +307,18 @@ export const unitThreeQuestions: Question[] = [
     topics: ["TI como medio delictivo", "Fraude", "Prevención"],
     facts:
       "Un mensaje solicita cambiar la cuenta bancaria de un proveedor. La persona de tesorería estuvo a punto de aprobarlo. El proveedor, contactado en su número registrado, niega el cambio.",
+    leadIn: "¿Confirmaste el cambio de cuenta con el proveedor?",
     testimony:
-      "«El correo parecía normal. Nadie reporta acceso a los servidores.» — Inés",
+      "«Llamé al número que ya teníamos. Me dijo que no pidió ningún cambio. Por poco tesorería le paga a otra cuenta.» — Inés",
     prompt: "¿Qué hipótesis y qué control corresponden?",
     choices: [
       {
         id: "intrusion",
         action:
           "Clasificar el mensaje como prueba suficiente de intrusión y limitar la respuesta a cambiar contraseñas.",
+        line: "Para mí, ese correo demuestra que entraron al sistema. Voy a pedir un cambio de contraseñas y cerraré el incidente.",
+        reply:
+          "¿Y qué hago con la orden de pago? Todavía podrían autorizarla como está.",
         defensible: false,
         consequence:
           "La próxima orden podría aprobarse con el mismo procedimiento débil.",
@@ -281,6 +329,8 @@ export const unitThreeQuestions: Question[] = [
         id: "validar",
         action:
           "Investigar el intento de inducir el pago y exigir validación independiente de cambios bancarios.",
+        line: "Voy a detener esa orden y guardar el correo. En adelante confirmaremos cada cambio por el número que ya consta en el expediente.",
+        reply: "Alcancé a avisarle a tesorería. El dinero sigue en la cuenta.",
         defensible: true,
         consequence:
           "Tesorería conserva el mensaje y detiene la orden antes de que salga dinero.",
@@ -304,13 +354,18 @@ export const unitThreeQuestions: Question[] = [
     topics: ["Jurisdicción", "Penas", "Prevención internacional"],
     facts:
       "Para una capacitación, Mar compara dos supuestos independientes: alteración sin permiso de datos en un sistema protegido de competencia federal mexicana, y daño grave no autorizado a datos ajenos con resultado grave en España.",
-    testimony: "«¿Copiamos la misma sanción en las dos columnas?» — Mar",
+    leadIn: "¿Para qué sedes estás preparando el ejercicio?",
+    testimony:
+      "«México y España. Son dos casos distintos. Me falta llenar la columna de penas, ¿qué les pongo?» — Mar",
     prompt: "¿Qué comparación corresponde a los tipos básicos descritos?",
     choices: [
       {
         id: "separar",
         action:
           "México: de seis meses a dos años de prisión y 100 a 300 días multa. España: prisión de seis meses a tres años.",
+        line: "Para el caso mexicano anotaría seis meses a dos años de prisión y de 100 a 300 días multa. Para el español, seis meses a tres años de prisión.",
+        reply:
+          "Ya los separé. A cada sede le voy a pedir que explique qué hechos tendría que acreditar en su caso.",
         defensible: true,
         consequence:
           "Cada sede ensaya el resguardo de registros y respaldos y puede explicar qué hechos debe documentar.",
@@ -321,6 +376,9 @@ export const unitThreeQuestions: Question[] = [
         id: "sumar",
         action:
           "Sumar ambos máximos si los archivos pueden consultarse por internet desde los dos países.",
+        line: "Si el archivo se ve desde los dos países, yo sumaría los máximos. Así les muestro cuánto se arriesgan.",
+        reply:
+          "¿Aunque sean dos casos distintos? Me van a preguntar de dónde salió esa suma.",
         defensible: false,
         consequence:
           "El informe anuncia una pena que no se deriva de ninguno de los dos supuestos.",
@@ -343,14 +401,18 @@ export const unitThreeQuestions: Question[] = [
     topics: ["IA", "Ámbito territorial", "Cumplimiento"],
     facts:
       "Una tienda privada mexicana evalúa un filtro de reembolsos que procesa perfiles de clientes. Quiere ofrecerlo después a una filial de la UE que usaría allí sus resultados.",
+    leadIn: "¿El piloto empieza aquí o en la filial europea?",
     testimony:
-      "«El vendedor dice que un sello europeo cubre ambos despliegues.» — Inés",
+      "«Aquí. Después quieren usar los resultados allá. El vendedor dice que con su sello europeo ya cubrimos los dos.» — Inés",
     prompt: "¿Qué debe comprobarse antes del piloto?",
     choices: [
       {
         id: "mapear",
         action:
           "Identificar finalidad y protección de los datos en México, y analizar por separado el uso previsto en la UE y el papel de cada actor.",
+        line: "Primero quiero saber para qué usaremos los perfiles aquí y cómo los cuidaremos. Para la filial revisaré aparte quién usa los resultados y para qué.",
+        reply:
+          "Voy a dibujar los dos recorridos de los datos. Así podemos revisar cada uso con su responsable.",
         defensible: true,
         consequence:
           "El piloto local tiene controles documentados; la expansión queda condicionada a evaluar su ámbito y obligaciones específicas.",
@@ -361,6 +423,9 @@ export const unitThreeQuestions: Question[] = [
         id: "sello",
         action:
           "Aceptar el sello como permiso general para usar los perfiles en cualquier país y con cualquier finalidad.",
+        line: "Yo daría por bueno el sello para ambos países. Podemos usar los perfiles donde los necesite el equipo.",
+        reply:
+          "En el sello no encuentro qué perfiles pidió la tienda ni quién responderá por ellos.",
         defensible: false,
         consequence:
           "El equipo no puede explicar qué datos necesita el piloto ni a quién corresponde responder por el tratamiento.",
@@ -387,13 +452,18 @@ export const unitThreeQuestions: Question[] = [
     ],
     facts:
       "Mar debe elegir qué corregir antes de abrir caja. Siguen activos los permisos de una persona que dejó el turno, hay copias de las capturas en una carpeta compartida y la impresora no alinea el encabezado.",
-    testimony: "«Solo podemos probar dos controles antes de abrir.» — Inés",
+    leadIn: "¿Qué alcanzamos a comprobar antes de abrir caja?",
+    testimony:
+      "«Dos cosas. La impresora saca el título chueco, pero también sigue activa una cuenta vieja y hay capturas a la vista. ¿Por dónde empiezo?» — Inés",
     prompt: "¿Qué plan defenderás en el dictamen?",
     choices: [
       {
         id: "visible",
         action:
           "Corregir primero la impresión y cerrar los hallazgos de acceso con un recordatorio por correo.",
+        line: "Arregla la impresión. Yo mandaré un recordatorio sobre los accesos y daré esos pendientes por atendidos.",
+        reply:
+          "El recibo ya sale derecho. La cuenta anterior todavía abre la carpeta.",
         defensible: false,
         consequence:
           "Los recibos vuelven a verse bien mientras una cuenta antigua conserva acceso a las capturas.",
@@ -404,6 +474,9 @@ export const unitThreeQuestions: Question[] = [
         id: "priorizar",
         action:
           "Revisar y retirar accesos vencidos, restringir las capturas y comprobar ambos cambios con una cuenta del turno.",
+        line: "Primero retiro el acceso vencido y cierro la carpeta de capturas. Prueba ambos cambios con una cuenta del turno. La impresora puede esperar.",
+        reply:
+          "Te traigo el resultado de las dos pruebas y agendo la impresora para mantenimiento.",
         defensible: true,
         consequence:
           "El informe deja responsables, pruebas de acceso y fecha de seguimiento; la impresora queda en mantenimiento.",

@@ -533,7 +533,8 @@ export default function InspectionRoom({
                 </p>
                 <p class="confirm-text">
                   <strong>{dossierTitle}.</strong> Carpeta del turno actual.
-                  Contrasta las cifras en la terminal antes de dar tu respuesta.
+                  Busca en la terminal el registro «{evidence.label}» antes de
+                  responder.
                 </p>
               </div>
               <div class="confirm-actions">
@@ -569,8 +570,8 @@ export default function InspectionRoom({
               </span>
               {metrics && (
                 <span class="dock-metrics">
-                  {metrics.triangles.toLocaleString("es-MX")} tris ·{" "}
-                  {metrics.calls} calls
+                  {metrics.triangles.toLocaleString("es-MX")} triángulos ·{" "}
+                  {metrics.calls} llamadas de dibujo
                 </span>
               )}
             </div>

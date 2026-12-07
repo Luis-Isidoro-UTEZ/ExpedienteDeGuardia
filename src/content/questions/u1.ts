@@ -8,14 +8,18 @@ export const unitOneQuestions: Question[] = [
     topics: ["Moral", "Valores", "Principios", "Dilema ético"],
     facts:
       "Al cambiar de turno, caja acostumbra anotar quién reportó cada error. Una empleada pide discreción. El equipo valora tanto la transparencia como el cuidado de las personas.",
+    leadIn: "¿Quién necesita hablar con la persona que reportó el error?",
     testimony:
-      "«Si quitamos su nombre, ¿cómo sabrá el siguiente turno a quién preguntarle?» — Mar",
+      "«Ella me pidió que no pusiera su nombre. Si el relevo tiene una duda, ¿a quién le pregunta?» — Mar",
     prompt: "¿Cómo justificas la regla que propondrás?",
     choices: [
       {
         id: "costumbre",
         action:
           "Conservar la lista nominal porque los turnos anteriores siempre la han usado.",
+        line: "Dejemos su nombre en la lista, Mar. El relevo ya sabe dónde buscarlo.",
+        reply:
+          "Ya la anoté. Me acaba de pedir que la próxima vez deje pasar los errores chicos.",
         defensible: false,
         consequence:
           "El relevo identifica rápido a la informante, pero ella deja de comunicar fallos menores.",
@@ -26,6 +30,9 @@ export const unitOneQuestions: Question[] = [
         id: "regla",
         action:
           "Registrar el incidente y reservar la identidad para quien deba investigarlo.",
+        line: "Anota qué falló. Yo guardo su nombre por si quien investigue necesita hablar con ella.",
+        reply:
+          "Entonces en la hoja del relevo pongo el error y tu extensión. Eso sí se lo puedo enseñar a todos.",
         defensible: true,
         consequence:
           "El relevo conoce el error y puede pedir seguimiento por el canal de guardia.",
@@ -45,14 +52,17 @@ export const unitOneQuestions: Question[] = [
     topics: ["Ética en TIC", "Responsabilidad profesional"],
     facts:
       "El tablero de atención mejora cada vez que alguien cierra una denuncia, incluso si el problema continúa. Tu evaluación de guardia depende de ese indicador.",
+    leadIn: "¿Cuántas personas ya recibieron ayuda?",
     testimony:
-      "«El informe sale hoy. ¿Damos por resuelto lo que ya contestamos?» — Mar",
+      "«Si te digo cuántas contestamos, te doy el número ahorita. ¿Pero cuántas quedaron resueltas? Eso no lo dice el tablero.» — Mar",
     prompt: "¿Cómo informarás el resultado?",
     choices: [
       {
         id: "separar",
         action:
           "Distinguir los casos contestados de los que tienen una solución comprobada.",
+        line: "Dame los dos números por separado. Quiero saber a quién le contestamos y quién todavía necesita ayuda.",
+        reply: "Así puedo repartir los pendientes antes de entregar el turno.",
         defensible: true,
         consequence:
           "Mar puede informar el atraso y asignar seguimiento a los casos abiertos.",
@@ -63,6 +73,9 @@ export const unitOneQuestions: Question[] = [
         id: "cerrar",
         action:
           "Contar toda respuesta como solución y añadir después las quejas que vuelvan a llegar.",
+        line: "Para el corte de hoy contaré las contestadas como resueltas. Si vuelven a escribir, las abro otra vez.",
+        reply:
+          "Ya salió todo en verde. ¿Y dónde apunto a quienes siguen esperando?",
         defensible: false,
         consequence:
           "El tablero queda en verde mientras varias personas siguen esperando ayuda.",
@@ -82,14 +95,17 @@ export const unitOneQuestions: Question[] = [
     topics: ["Ética de empleados y usuarios", "Seguridad", "Responsabilidad"],
     facts:
       "Inés necesita revisar un incidente. Está asignada al turno, pero su cuenta aún carece del permiso correspondiente. Mar tiene acceso y sigue disponible.",
+    leadIn: "¿Ya puedes abrir el incidente con tu cuenta?",
     testimony:
-      "«Si me prestas tu sesión, lo dejo resuelto antes del cierre.» — Inés, soporte",
+      "«Todavía no. Mar tiene la sesión abierta y ya casi cerramos. Si me la presta, acabo en un minuto.» — Inés, soporte",
     prompt: "¿Qué regla de turno aplicarás?",
     choices: [
       {
         id: "delegar",
         action:
           "Pedir a Mar que atienda la urgencia con su cuenta y tramite el acceso individual de Inés.",
+        line: "Voy a llamar a Mar. Que atienda este caso con su cuenta y pida el permiso que te falta.",
+        reply: "Va. Me quedo con Mar para explicarle qué necesita revisar.",
         defensible: true,
         consequence:
           "El registro permite saber quién actuó y el siguiente turno dispone de acceso propio.",
@@ -100,6 +116,8 @@ export const unitOneQuestions: Question[] = [
         id: "prestar",
         action:
           "Prestar la sesión de Mar y pedir que Inés anote sus iniciales al terminar.",
+        line: "Usa la sesión de Mar por esta vez. Déjame tus iniciales cuando acabes.",
+        reply: "Ya entré. Aquí cada consulta sigue saliendo a nombre de Mar.",
         defensible: false,
         consequence:
           "La acción queda atribuida a Mar aunque Inés olvide firmar.",
@@ -119,13 +137,18 @@ export const unitOneQuestions: Question[] = [
     topics: ["Desarrollo de software", "Acceso equitativo", "Seguridad"],
     facts:
       "La nueva pantalla de caja comunica un rechazo únicamente con un sonido. Inés descubre que en horas de ruido dos cajeras interpretan el silencio como confirmación.",
-    testimony: "«Podemos corregirlo en la versión del próximo mes.» — Inés",
+    leadIn: "¿Qué alcanzan a ver en la pantalla cuando rebota un pago?",
+    testimony:
+      "«Nada. Se oye un pitido, pero con la fila hablando ni yo lo distingo. Puedo arreglarlo el mes que viene.» — Inés",
     prompt: "¿Qué condición pondrás al lanzamiento?",
     choices: [
       {
         id: "manual",
         action:
           "Publicar hoy y enviar instrucciones para subir el volumen de cada terminal.",
+        line: "Yo la liberaría hoy. Les voy a pedir que suban el volumen en caja.",
+        reply:
+          "Se lo subieron. Acaba de rebotar otro pago y la cajera ya estaba atendiendo al siguiente.",
         defensible: false,
         consequence:
           "Un rechazo vuelve a pasar inadvertido durante una fila larga.",
@@ -136,6 +159,9 @@ export const unitOneQuestions: Question[] = [
         id: "probar",
         action:
           "Añadir confirmación visual y probar ambos canales durante un turno antes de liberar.",
+        line: "Quiero que el rechazo se vea también. Pruébalo con las cajeras en plena fila y después liberamos la pantalla.",
+        reply:
+          "Voy a poner el aviso junto al importe. Así pueden seguir mirando la caja.",
         defensible: true,
         consequence:
           "Las cajeras distinguen un rechazo sin depender del oído ni del volumen del local.",
@@ -155,7 +181,9 @@ export const unitOneQuestions: Question[] = [
     topics: ["Ciberacoso", "Privacidad", "Procedimiento de denuncia"],
     facts:
       "Una cajera denuncia burlas reiteradas en el canal del turno. Al relevo solo llegó el último mensaje.",
-    testimony: "«Si enseño todo el hilo, van a saber quién me lo envió.» — Mar",
+    leadIn: "Mar, ¿qué te pidió la cajera cuando te pasó los mensajes?",
+    testimony:
+      "«Que no dijera que fue ella. Si enseño todo el hilo en el chat, van a saber quién me lo mandó.» — Mar",
     evidence: {
       id: "historial-turno",
       label: "Historial de moderación",
@@ -168,6 +196,9 @@ export const unitOneQuestions: Question[] = [
         id: "proteger",
         action:
           "Resguardar el hilo para la investigación y ofrecer una vía de seguimiento confidencial.",
+        line: "Pásamelo en privado. Yo guardo el hilo y hablo con ella por separado. No tendrá que explicarse delante del turno.",
+        reply:
+          "Le voy a decir dónde encontrarte. Hay mensajes de otros turnos que también quiere enseñarte.",
         defensible: true,
         consequence:
           "La cajera puede aportar contexto sin volver a exponerse ante todo el grupo.",
@@ -178,6 +209,9 @@ export const unitOneQuestions: Question[] = [
         id: "votar",
         action:
           "Compartir el hilo en el canal para que todo el turno valore si fue una broma.",
+        line: "Quiero oír a quienes estaban ahí. Pon el hilo en el chat y preguntemos si lo entendieron como broma.",
+        reply:
+          "Ya están reenviando el apodo. La cajera me acaba de pedir que retire su reporte.",
         defensible: false,
         consequence:
           "El grupo vuelve a circular las burlas y la cajera retira su reporte.",
@@ -197,14 +231,18 @@ export const unitOneQuestions: Question[] = [
     topics: ["Plagio", "Propiedad intelectual"],
     facts:
       "Inés tomó de un curso un diagrama para capacitar al turno. La imagen conserva el estilo del original, aunque ya cambió los colores. Nadie verificó su licencia.",
+    leadIn: "¿Quién hizo el dibujo que van a usar en la capacitación?",
     testimony:
-      "«Lo entiendo mejor con ese dibujo. ¿Le ponemos el nombre del equipo?» — Mar",
+      "«Inés le cambió los colores al de un curso. Así sí se entiende el proceso. ¿Le ponemos el nombre del equipo?» — Mar",
     prompt: "¿Qué material entregarás?",
     choices: [
       {
         id: "firmar",
         action:
           "Firmar el diagrama recoloreado como material original del equipo.",
+        line: "Sí, firmémoslo como equipo. Con los colores de la tienda ya queda listo para imprimir.",
+        reply:
+          "Ya está en el manual. Si alguien pregunta quién lo dibujó, ahí solo aparecemos nosotros.",
         defensible: false,
         consequence:
           "La persona que creó el esquema desaparece del material de capacitación.",
@@ -215,6 +253,9 @@ export const unitOneQuestions: Question[] = [
         id: "propio",
         action:
           "Redactar un ejemplo propio y citar la fuente de la idea; comprobar permisos antes de reutilizar la imagen.",
+        line: "Haré un ejemplo con nuestra caja y citaré el curso. Si quieren ese dibujo, primero averiguo si podemos usarlo.",
+        reply:
+          "Enséñame el ejemplo cuando lo tengas. Si explica el cobro, me sirve igual.",
         defensible: true,
         consequence:
           "El turno recibe una explicación reproducible y sabe de dónde viene el método.",
@@ -234,13 +275,17 @@ export const unitOneQuestions: Question[] = [
     topics: ["Discriminación", "Acceso equitativo"],
     facts:
       "Una regla reduce la prioridad de denuncias del turno nocturno. El informe compara cantidades brutas; ese turno tiene menos personal para verificar los reportes.",
-    testimony: "«De noche casi nada queda confirmado.» — Mar",
+    leadIn: "Cuando llega un reporte de noche, ¿quién se queda a comprobarlo?",
+    testimony:
+      "«Ahí está el detalle. De noche somos menos y casi nada alcanza a quedar confirmado antes del relevo.» — Mar",
     prompt: "¿Qué harás antes de mantener la regla?",
     choices: [
       {
         id: "revisar",
         action:
           "Comparar casos equivalentes, tiempos de verificación y personal disponible.",
+        line: "Antes de bajarlos en la lista, quiero comparar reportes parecidos. ¿Cuánta gente y cuánto tiempo tuvo cada turno para revisarlos?",
+        reply: "Mira este. Lleva días esperando a que alguien lo revise.",
         defensible: true,
         consequence:
           "Aparecen reportes válidos que llevaban días sin revisión por falta de cobertura.",
@@ -251,6 +296,9 @@ export const unitOneQuestions: Question[] = [
         id: "prioridad",
         action:
           "Mantener la pérdida de prioridad hasta que el turno produzca más casos confirmados.",
+        line: "Por ahora los dejaré abajo en la lista. Cuando confirmen más casos, les subo la prioridad.",
+        reply:
+          "¿Y quién va a confirmarlos si cada mañana los mandamos hasta el final?",
         defensible: false,
         consequence:
           "El equipo nocturno recibe menos atención y acumula todavía menos confirmaciones.",
@@ -270,13 +318,18 @@ export const unitOneQuestions: Question[] = [
     topics: ["Desinformación", "Verificación"],
     facts:
       "Circula un audio que acusa a una cajera de alterar cobros. El archivo carece de fecha y la grabación original sigue sin localizarse.",
-    testimony: "«Me lo mandaron tres personas. ¿Avisamos quién fue?» — Mar",
+    leadIn: "¿Las tres personas oyeron lo que pasó en caja?",
+    testimony:
+      "«Las tres me mandaron el mismo audio. Ninguna sabe de cuándo es. ¿Qué le digo al turno?» — Mar",
     prompt: "¿Qué comunicarás al turno?",
     choices: [
       {
         id: "verificar",
         action:
           "Informar que hay un reporte por verificar y solicitar el registro original en privado.",
+        line: "Diles que estoy revisando los cobros. Pídeles el audio original por privado y deja su nombre fuera del aviso.",
+        reply:
+          "Puedo pedir los registros sin señalar a la cajera. A ver si alguien conserva el original.",
         defensible: true,
         consequence:
           "El turno revisa los cobros sin difundir una acusación nominal.",
@@ -287,6 +340,9 @@ export const unitOneQuestions: Question[] = [
         id: "reenviar",
         action:
           "Reenviar el audio con el nombre y una advertencia de que podría ser falso.",
+        line: "Yo lo reenviaría con su nombre y una nota de que falta comprobarlo. Prefiero que el turno esté avisado.",
+        reply:
+          "Ya están preguntando en qué caja trabaja. Casi nadie menciona la nota.",
         defensible: false,
         consequence:
           "El nombre se asocia al supuesto fraude incluso después de corregir el mensaje.",
@@ -306,13 +362,18 @@ export const unitOneQuestions: Question[] = [
     topics: ["Modelo de toma de decisiones", "Rendición de cuentas"],
     facts:
       "Cerrar el canal de reportes frenaría las burlas, pero también dejaría al turno nocturno sin su única vía para pedir ayuda.",
-    testimony: "«¿Con qué criterio decidiste mantenerlo abierto?» — Inés",
+    leadIn: "¿Qué te van a preguntar cuando entregues el canal al relevo?",
+    testimony:
+      "«Por qué sigue abierto después de las burlas. Si me preguntan cómo llegamos a esa decisión, ¿qué les enseño?» — Inés",
     prompt: "¿Qué anotarás en el dictamen?",
     choices: [
       {
         id: "mayoria",
         action:
           "Registrar la alternativa más votada y el número de apoyos que recibió.",
+        line: "Les dejaré el resultado de la votación y cuántas personas apoyaron mantenerlo abierto.",
+        reply:
+          "Tengo los votos. Sigo sin saber qué decirle a la persona que recibió las burlas.",
         defensible: false,
         consequence:
           "El expediente conserva preferencias, pero el turno ausente no figura en la decisión.",
@@ -323,6 +384,9 @@ export const unitOneQuestions: Question[] = [
         id: "ponderar",
         action:
           "Registrar hechos, afectados, alternativas, riesgos y un momento para reevaluar la moderación.",
+        line: "Voy a anotar a quién afectó, qué otras salidas vimos y qué riesgo queda. Pongamos fecha para revisar si la moderación funcionó.",
+        reply:
+          "Me quedo con esa fecha. Para entonces puedo traer los reportes que sigan llegando.",
         defensible: true,
         consequence:
           "El relevo sabe por qué se eligió moderar y cuándo reconsiderar el cierre.",
@@ -342,13 +406,18 @@ export const unitOneQuestions: Question[] = [
     topics: ["Cumplimiento normativo", "Políticas y procedimientos"],
     facts:
       "La tienda aprobó que los reportes solo estén al alcance del personal autorizado. Al relevarse, nadie sabe quién retira permisos antiguos.",
-    testimony: "«Todos firmamos la política. ¿Qué falta?» — Mar",
+    leadIn: "¿Quién quita los permisos cuando alguien deja el turno?",
+    testimony:
+      "«Eso no viene en la hoja. Lo que sí tengo es la firma de todos. ¿Qué falta?» — Mar",
     prompt: "¿Qué incorporarás al cierre?",
     choices: [
       {
         id: "operar",
         action:
           "Asignar responsable, momento de revocación, registro y revisión periódica de permisos.",
+        line: "Yo dejaré por escrito quién retira cada permiso, cuándo lo hace y dónde lo registra. Luego revisamos la lista juntos.",
+        reply:
+          "Bien. En el próximo relevo sabré a quién pedirle el registro de la baja.",
         defensible: true,
         consequence:
           "El siguiente relevo puede ejecutar y comprobar el retiro de acceso.",
@@ -358,6 +427,9 @@ export const unitOneQuestions: Question[] = [
       {
         id: "firma",
         action: "Pedir una segunda firma de compromiso a todos los empleados.",
+        line: "Voy a pedirles que firmen otra vez. Quiero que quede claro que entendieron la regla.",
+        reply:
+          "Consigo las firmas. ¿Quién entra al sistema a dar de baja la cuenta?",
         defensible: false,
         consequence:
           "Queda constancia de lectura, pero una cuenta anterior conserva el permiso.",

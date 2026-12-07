@@ -89,67 +89,6 @@ export function speakerFor(question: Question): Speaker {
   return speakers[name as keyof typeof speakers] ?? speakers.Mar;
 }
 
-const OK_REACTIONS: Record<Speaker["id"], string[]> = {
-  Mar: [
-    "«Gracias por frenarlo a tiempo. Así resolvemos en caja sin meter en problemas a nadie.»",
-    "«Tienes razón, vale más hacerlo bien aunque nos tome un minuto extra. Lo anoto en el relevo.»",
-    "«Me deja mucho más tranquila. Paso tu instrucción tal cual al piso de ventas.»",
-  ],
-  Inés: [
-    "«Buen criterio. Dejo constancia técnica y cerramos el ticket con trazabilidad limpia.»",
-    "«Exacto, eso evita comprometer el sistema y sostiene la auditoría si la revisan mañana.»",
-    "«Anotado. Aplico el cambio con el resguardo mínimo necesario.»",
-  ],
-  Clienta: [
-    "«Se lo agradezco mucho. Qué alivio que aquí sí cuiden cómo manejan la información.»",
-    "«Perfecto, así me quedo tranquila. Quedo pendiente de la confirmación.»",
-  ],
-  Vecina: [
-    "«Muchas gracias por escucharlo con seriedad y dar seguimiento como corresponde.»",
-    "«Qué bueno que lo atiendan con cuidado; así sí da confianza reportar.»",
-  ],
-};
-
-const WARN_REACTIONS: Record<Speaker["id"], string[]> = {
-  Mar: [
-    "«Híjole… sale rápido del paso, pero me preocupa que esto nos rebote en el corte de mañana.»",
-    "«Bueno, si tú das la autorización así lo paso… aunque siento que dejamos cabos sueltos.»",
-    "«Hecho, pero te aviso que en caja ya empezaron a hacer preguntas sobre esto.»",
-  ],
-  Inés: [
-    "«Lo ejecuto bajo tu folio, pero te advierto que esto deja un riesgo abierto en la bitácora.»",
-    "«No me convence exponer así el proceso; cuando revisen el registro nos van a pedir cuentas.»",
-    "«Queda registrado como indicaste, aunque técnicamente no era la vía más segura.»",
-  ],
-  Clienta: [
-    "«¿De verdad esa es la respuesta? Siento que no están protegiendo mis derechos.»",
-    "«No me parece justo cómo lo resolvieron; voy a escalar mi queja por escrito.»",
-  ],
-  Vecina: [
-    "«Esperaba un trato más responsable con algo tan delicado. Lo voy a reportar.»",
-    "«Qué decepción… pensé que el área de sistemas cuidaba mejor estos casos.»",
-  ],
-};
-
-export function reactionLineFor(
-  speaker: Speaker,
-  questionId: string,
-  defensible: boolean,
-  explicitReplies?: Record<string, string>,
-  choiceId?: string,
-): string {
-  if (choiceId && explicitReplies?.[choiceId]) {
-    return explicitReplies[choiceId];
-  }
-  const pool = defensible
-    ? OK_REACTIONS[speaker.id]
-    : WARN_REACTIONS[speaker.id];
-  const hash = questionId
-    .split("")
-    .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  return pool[hash % pool.length];
-}
-
 export interface Dossier {
   unit: Unit;
   title: string;

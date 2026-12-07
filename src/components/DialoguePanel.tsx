@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { Speaker, SpeakerPose } from "../content/campaign";
 import type { SoundEffect } from "../game/sound";
 import type { Question } from "../game/types";
@@ -7,6 +7,7 @@ export function useTypewriter(
   text: string,
   onSound?: (effect: SoundEffect) => void,
 ) {
+  const timerRef = useRef<number | undefined>(undefined);
   const [shown, setShown] = useState(text.length);
 
   useEffect(() => {
@@ -36,13 +37,17 @@ export function useTypewriter(
       }
     }, 18);
 
+    timerRef.current = timer;
     return () => window.clearInterval(timer);
   }, [text, onSound]);
 
   return {
     visibleText: text.slice(0, shown),
     done: shown >= text.length,
-    finishNow: () => setShown(text.length),
+    finishNow: () => {
+      window.clearInterval(timerRef.current);
+      setShown(text.length);
+    },
   };
 }
 
@@ -260,7 +265,10 @@ export default function DialoguePanel({
   onOpenPause,
   onSound,
 }: DialoguePanelProps) {
-  const spokenLine = question.testimony.split(" — ")[0];
+  const [asked, setAsked] = useState(false);
+  const spokenLine = asked
+    ? question.testimony.split(" — ")[0]
+    : question.leadIn;
   const [showContext, setShowContext] = useState(false);
   const { visibleText, done, finishNow } = useTypewriter(spokenLine, onSound);
 
@@ -299,14 +307,17 @@ export default function DialoguePanel({
 
       <div class={`vn-box accent-${speaker.accent}`}>
         <div class="vn-nameplate">
-          <span class="vn-speaker-name">{speaker.name}</span>
-          <span class="vn-speaker-role">{speaker.role}</span>
+          <span class="vn-speaker-name">{asked ? speaker.name : "Tú"}</span>
+          <span class="vn-speaker-role">
+            {asked ? speaker.role : "Guardia de TI"}
+          </span>
         </div>
 
-        <p class="vn-context-whisper">
-          {opening ? `${opening} ` : ""}
-          {question.facts}
-        </p>
+        {(!asked || opening) && (
+          <p class="vn-context-whisper">
+            {asked ? question.facts : (opening ?? question.facts)}
+          </p>
+        )}
 
         <button type="button" class="vn-spoken-btn" onClick={handleBoxClick}>
           <span class="vn-spoken-line">
@@ -366,15 +377,18 @@ export default function DialoguePanel({
                 finishNow();
                 return;
               }
-              onStart();
+              if (!asked) setAsked(true);
+              else onStart();
             }}
           >
             <span>
               {!done
                 ? "Completar texto"
-                : question.evidence
-                  ? "Revisar en la terminal"
-                  : "Responder"}
+                : !asked
+                  ? "Escuchar respuesta"
+                  : question.evidence
+                    ? "Revisar en la terminal"
+                    : "Responder"}
             </span>
             <span class="vn-chevron" aria-hidden="true">
               »

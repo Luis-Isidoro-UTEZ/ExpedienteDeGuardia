@@ -19,7 +19,6 @@ import {
   initialTurn,
   type TurnAction,
 } from "../game/campaign";
-import { demoMeta } from "../game/demo";
 import {
   type BackgroundMusicController,
   createBackgroundMusic,
@@ -402,9 +401,6 @@ export default function GameApp({ dossiers, demo = false }: Props) {
                 speaker={speaker}
                 question={question}
                 selectedChoice={selectedChoice}
-                closingReplies={
-                  question.id === "U2-05" ? demoMeta.closingReplies : {}
-                }
                 onSelectChoice={handleAnswer}
                 onContinue={handleContinue}
                 continueLabel={

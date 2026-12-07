@@ -15,6 +15,8 @@ export interface Evidence {
 export interface Choice {
   id: string;
   action: string;
+  line: string;
+  reply: string;
   defensible: boolean;
   consequence: string;
   rationale: string;
@@ -25,6 +27,7 @@ export interface Question {
   title: string;
   topics: string[];
   facts: string;
+  leadIn: string;
   testimony: string;
   evidence?: Evidence;
   prompt: string;

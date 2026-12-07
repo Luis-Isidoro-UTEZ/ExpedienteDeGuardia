@@ -12,11 +12,17 @@ export function validateBank(bank: Question[], finalRelease: boolean) {
     )
       throw new Error(`Falta el fundamento de ${q.id}`);
     if (
+      !q.leadIn.trim() ||
       q.choices.length < 2 ||
       !q.choices.some((c) => c.defensible) ||
       new Set(q.choices.map((c) => c.id)).size !== q.choices.length ||
       q.choices.some(
-        (c) => !c.action.trim() || !c.rationale.trim() || !c.consequence.trim(),
+        (c) =>
+          !c.line.trim() ||
+          !c.reply.trim() ||
+          !c.action.trim() ||
+          !c.rationale.trim() ||
+          !c.consequence.trim(),
       )
     )
       throw new Error(`Revisa las alternativas de ${q.id}`);

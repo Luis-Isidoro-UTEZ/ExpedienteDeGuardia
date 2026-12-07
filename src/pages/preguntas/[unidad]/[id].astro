@@ -20,10 +20,10 @@ const { q } = Astro.props;
 <a href={`/preguntas/u${q.unit}/`}>Volver a la unidad {q.unit}</a>
 <article>
 <p>{q.id} · {q.topics.join(" · ")}</p><h1>{q.title}</h1>
-<p>{q.facts}</p><blockquote>{q.testimony}</blockquote>
+<p>{q.facts}</p><p><strong>Tú</strong> · {q.leadIn}</p><blockquote>{q.testimony}</blockquote>
 {q.evidence && <section><h2>{q.evidence.label}</h2><p>{q.evidence.finding}</p></section>}
 <h2>{q.prompt}</h2>
-{q.choices.map(c=><details><summary>{c.action}</summary><p><strong>{c.defensible ? "Decisión justificada" : "Decisión con consecuencias adversas"}</strong></p><p>{c.consequence}</p><p>{c.rationale}</p></details>)}
+{q.choices.map(c=><details><summary>{c.line}</summary><p><strong>Respuesta del personaje</strong> · {c.reply}</p><p><strong>Acción acordada</strong> · {c.action}</p><p><strong>{c.defensible ? "Decisión justificada" : "Decisión con consecuencias adversas"}</strong></p><p>{c.consequence}</p><p>{c.rationale}</p></details>)}
 <h2>Fundamento</h2>{q.sources.map(s=><p>{s.publisher} · {s.jurisdiction}. <a href={s.url}>{s.title}</a>. {s.locator} Consulta: {s.consulted}.</p>)}
 <p>{q.review.status === "pending" ? "Pendiente de revisión por el estudiante." : `Revisó ${q.review.reviewer} el ${q.review.date}.`}</p>
 </article></BaseLayout>
