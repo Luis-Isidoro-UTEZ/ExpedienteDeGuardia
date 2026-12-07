@@ -38,6 +38,7 @@ export interface MountInspectionRoomOptions {
   inspectionPoints: InspectionPoint[];
   initialMuted?: boolean;
   initialAttention?: AttentionTarget;
+  initialActiveChannel?: "ventanilla" | "intercom";
   terminalContent?: TerminalScreenContent;
   dossierCode?: string;
   dossierTitle?: string;
@@ -62,7 +63,8 @@ export interface InspectionRoomController {
   focusVentanilla: () => void;
   focusIntercom: () => void;
   setAttentionTarget: (target: AttentionTarget) => void;
-  setActive: (active: boolean) => void;
+  setActiveChannel: (channel: "ventanilla" | "intercom") => void;
+  setActive: (active: boolean, keepPointerLock?: boolean) => void;
   requestPointerLock: () => void;
   exitPointerLock: () => void;
   setMuted: (muted: boolean) => void;
@@ -1404,6 +1406,8 @@ export function mountInspectionRoom(
   const intercomZoomPosition = new THREE.Vector3(0.48, 1.08, 0.72);
 
   let attentionTarget: AttentionTarget = options.initialAttention ?? null;
+  let activeChannel: "ventanilla" | "intercom" =
+    options.initialActiveChannel ?? "ventanilla";
   let lastFocusedId: string | null = null;
   let pulseClock = 0;
 
@@ -1450,6 +1454,11 @@ export function mountInspectionRoom(
     onPointerLockEscape: () => {
       options.onPointerLockEscape?.();
     },
+    shouldZoom: (meta) => {
+      if (meta.kind === "ventanilla") return activeChannel === "ventanilla";
+      if (meta.kind === "intercom") return activeChannel === "intercom";
+      return true;
+    },
     onFocusChange: (target) => {
       const nextId = target?.id ?? null;
       const terminalHovered = nextId === primaryEvidence.id;
@@ -1478,10 +1487,12 @@ export function mountInspectionRoom(
         soundCue.play("evidence");
         options.onSelect(meta.id);
       } else if (meta.kind === "ventanilla") {
-        soundCue.play("dialogue");
+        soundCue.play(activeChannel === "ventanilla" ? "dialogue" : "click");
         options.onAttendVentanilla?.();
       } else if (meta.kind === "intercom") {
-        soundCue.play("intercomAnswer");
+        soundCue.play(
+          activeChannel === "intercom" ? "intercomAnswer" : "click",
+        );
         options.onAttendIntercom?.();
       } else {
         soundCue.play("dossier");
@@ -1605,8 +1616,11 @@ export function mountInspectionRoom(
         refreshTerminalVisuals();
       }
     },
-    setActive: (active: boolean) => {
-      cameraController.setActive(active);
+    setActiveChannel: (channel: "ventanilla" | "intercom") => {
+      activeChannel = channel;
+    },
+    setActive: (active: boolean, keepPointerLock = false) => {
+      cameraController.setActive(active, keepPointerLock);
     },
     requestPointerLock: () => {
       cameraController.requestPointerLock();

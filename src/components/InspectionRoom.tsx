@@ -22,11 +22,13 @@ interface Props {
   roomMode: RoomMode;
   objectiveHint: string;
   attentionTarget: AttentionTarget;
+  activeChannel: "ventanilla" | "intercom";
   speakerName: string;
   muted: boolean;
   textMode: boolean;
   centerRequest: number;
   onRegisterLock?: (fn: (() => void) | null) => void;
+  onRegisterCenter?: (fn: (() => void) | null) => void;
   onCloseTextMode: () => void;
   onOpenPause: () => void;
   onInspect: (id: string) => void;
@@ -48,11 +50,13 @@ export default function InspectionRoom({
   roomMode,
   objectiveHint,
   attentionTarget,
+  activeChannel,
   speakerName,
   muted,
   textMode,
   centerRequest,
   onRegisterLock,
+  onRegisterCenter,
   onCloseTextMode,
   onOpenPause,
   onInspect,
@@ -69,6 +73,8 @@ export default function InspectionRoom({
   const activeRef = useRef(active && !paused && !textMode);
   const attentionRef = useRef<AttentionTarget>(attentionTarget);
   attentionRef.current = attentionTarget;
+  const activeChannelRef = useRef<"ventanilla" | "intercom">(activeChannel);
+  activeChannelRef.current = activeChannel;
   const callbacksRef = useRef({
     onAttendVentanilla,
     onAttendIntercom,
@@ -76,6 +82,7 @@ export default function InspectionRoom({
     onSceneReadyChange,
     onUserGesture,
     onRegisterLock,
+    onRegisterCenter,
   });
   callbacksRef.current = {
     onAttendVentanilla,
@@ -84,6 +91,7 @@ export default function InspectionRoom({
     onSceneReadyChange,
     onUserGesture,
     onRegisterLock,
+    onRegisterCenter,
   };
   activeRef.current = active && !paused && !textMode;
 
@@ -127,6 +135,7 @@ export default function InspectionRoom({
           inspectionPoints: [evidence],
           initialMuted: initialMute.current,
           initialAttention: attentionRef.current,
+          initialActiveChannel: activeChannelRef.current,
           terminalContent: terminal,
           dossierCode,
           dossierTitle,
@@ -167,11 +176,10 @@ export default function InspectionRoom({
           onAttendVentanilla: () => {
             if (!mounted) return;
             callbacksRef.current.onUserGesture?.();
-            if (attentionRef.current === "intercom") {
+            if (activeChannelRef.current !== "ventanilla") {
               setWrongChannelMsg(
                 "Nadie espera en la ventanilla · Contesta el intercomunicador a tu derecha.",
               );
-              controller.current?.centerView();
               return;
             }
             setDossierPeek(false);
@@ -186,11 +194,10 @@ export default function InspectionRoom({
           onAttendIntercom: () => {
             if (!mounted) return;
             callbacksRef.current.onUserGesture?.();
-            if (attentionRef.current === "ventanilla") {
+            if (activeChannelRef.current !== "intercom") {
               setWrongChannelMsg(
                 "La línea del intercom está libre · Atiende la ventanilla a tu izquierda.",
               );
-              controller.current?.centerView();
               return;
             }
             setDossierPeek(false);
@@ -211,11 +218,18 @@ export default function InspectionRoom({
             setMetrics(nextMetrics);
           },
         });
-        instance.setActive(activeRef.current);
+        instance.setActive(activeRef.current, !sceneLoaded);
         controller.current = instance;
         callbacksRef.current.onRegisterLock?.(() =>
           instance.requestPointerLock(),
         );
+        callbacksRef.current.onRegisterCenter?.(() => {
+          setFound(false);
+          setDossierPeek(false);
+          setTransitioningOut(false);
+          setWrongChannelMsg(null);
+          instance.centerView();
+        });
         if (activeRef.current) {
           instance.requestPointerLock();
         }
@@ -226,6 +240,7 @@ export default function InspectionRoom({
     return () => {
       mounted = false;
       callbacksRef.current.onRegisterLock?.(null);
+      callbacksRef.current.onRegisterCenter?.(null);
       element.removeEventListener("webglcontextlost", fail);
       controller.current?.dispose();
       controller.current = null;
@@ -253,6 +268,10 @@ export default function InspectionRoom({
   }, [attentionTarget, ready]);
 
   useEffect(() => {
+    if (ready) controller.current?.setActiveChannel(activeChannel);
+  }, [activeChannel, ready]);
+
+  useEffect(() => {
     if (ready) {
       const canControl =
         active &&
@@ -263,7 +282,9 @@ export default function InspectionRoom({
         !transitioningOut &&
         !found &&
         !dossierPeek;
-      controller.current?.setActive(canControl);
+      const keepLockWhileLoading =
+        active && !sceneLoaded && !paused && !textMode && !failed;
+      controller.current?.setActive(canControl, keepLockWhileLoading);
     }
   }, [
     active,
@@ -281,9 +302,20 @@ export default function InspectionRoom({
     if (centerRequest > 0 && ready) {
       setFound(false);
       setDossierPeek(false);
+      setTransitioningOut(false);
+      setWrongChannelMsg(null);
       controller.current?.centerView();
     }
   }, [centerRequest, ready]);
+
+  useEffect(() => {
+    if (roomMode === "arrival" && ready) {
+      setFound(false);
+      setDossierPeek(false);
+      setTransitioningOut(false);
+      controller.current?.centerView();
+    }
+  }, [roomMode, ready]);
 
   useEffect(() => {
     if (!active || paused || !sceneLoaded) return;
@@ -332,7 +364,7 @@ export default function InspectionRoom({
   return (
     <>
       <canvas
-        class={`room-canvas ${showReticle ? "is-fps-active" : ""}`}
+        class={`room-canvas ${showReticle && pointerLocked ? "is-fps-active" : ""}`}
         ref={canvas}
         tabIndex={showExplorationLayer && !paused && ready ? 0 : -1}
         aria-hidden={!active || failed}

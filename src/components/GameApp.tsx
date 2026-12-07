@@ -54,6 +54,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
   const [sceneReady, setSceneReady] = useState(false);
   const [centerRequest, setCenterRequest] = useState(0);
   const lockRoomRef = useRef<(() => void) | null>(null);
+  const centerRoomRef = useRef<(() => void) | null>(null);
 
   // Control diegético 3D ↔ 2D: al iniciar cada expediente el jugador está en la sala 3D
   // y atiende la ventanilla o el intercomunicador según la escena para pasar al escenario 2D.
@@ -250,10 +251,13 @@ export default function GameApp({ dossiers, demo = false }: Props) {
 
   const enterConversationFromRoom = useCallback(() => {
     unlockAudio();
+    if (isInspecting) {
+      dispatch({ type: "back" });
+    }
     setArrivedUnits((prev) => ({ ...prev, [dossier.unit]: true }));
     setFreeRoamRoom(false);
     setTextMode(false);
-  }, [dossier.unit, unlockAudio]);
+  }, [dossier.unit, isInspecting, unlockAudio]);
 
   const handleOpen = () => {
     playSound(question.evidence ? "click" : "dialogue");
@@ -287,6 +291,9 @@ export default function GameApp({ dossiers, demo = false }: Props) {
 
   const handleRestart = () => {
     playSound("dossier");
+    lastCueKey.current = "";
+    centerRoomRef.current?.();
+    setCenterRequest((n) => n + 1);
     setArrivedUnits({});
     setFreeRoamRoom(false);
     setTextMode(false);
@@ -320,12 +327,16 @@ export default function GameApp({ dossiers, demo = false }: Props) {
           roomMode={roomMode}
           objectiveHint={objectiveHint}
           attentionTarget={attentionTarget}
+          activeChannel={activeChannel}
           speakerName={speaker.name}
           muted={sfxMuted}
           textMode={textMode}
           centerRequest={centerRequest}
           onRegisterLock={(fn) => {
             lockRoomRef.current = fn;
+          }}
+          onRegisterCenter={(fn) => {
+            centerRoomRef.current = fn;
           }}
           onCloseTextMode={() => setTextMode(false)}
           onOpenPause={() => {

@@ -78,6 +78,7 @@ export interface CameraRigOptions {
   zoomTargets: Record<string, CameraTargetPreset>;
   interactables: THREE.Object3D[];
   onSelect: (meta: InteractableMetadata) => void;
+  shouldZoom?: (meta: InteractableMetadata) => boolean;
   onFocusChange?: (target: FocusedTarget | null) => void;
   onUserGesture?: () => void;
   onPointerLockChange?: (locked: boolean) => void;
@@ -88,7 +89,7 @@ export interface CameraController {
   rotateBy: (deltaYaw: number, deltaPitch?: number) => void;
   centerView: () => void;
   zoomToTarget: (targetId: string) => void;
-  setActive: (active: boolean) => void;
+  setActive: (active: boolean, keepPointerLock?: boolean) => void;
   requestPointerLock: () => void;
   exitPointerLock: () => void;
   update: (deltaSeconds: number) => void;
@@ -128,6 +129,7 @@ export function createCameraController(
     zoomTargets,
     interactables,
     onSelect,
+    shouldZoom,
     onFocusChange,
     onUserGesture,
     onPointerLockChange,
@@ -327,6 +329,7 @@ export function createCameraController(
       CAMERA_LIMITS.minPitch,
       CAMERA_LIMITS.maxPitch,
     );
+    updateCursor();
   };
 
   const zoomToTarget = (targetId: string): void => {
@@ -349,12 +352,14 @@ export function createCameraController(
     updateCursor();
   };
 
-  const setActive = (nextActive: boolean): void => {
+  const setActive = (nextActive: boolean, keepPointerLock = false): void => {
     isActive = nextActive;
     if (!isActive) {
       pointerInside = false;
       activePointerId = null;
-      exitPointerLock();
+      if (!keepPointerLock) {
+        exitPointerLock();
+      }
       setFocused(null);
     }
     updateCursor();
@@ -495,7 +500,9 @@ export function createCameraController(
       : (hitTestClient(event.clientX, event.clientY) ?? hitTestNdc(0, 0));
 
     if (found) {
-      zoomToTarget(found.meta.id);
+      if (!shouldZoom || shouldZoom(found.meta)) {
+        zoomToTarget(found.meta.id);
+      }
       onSelect(found.meta);
     }
   };
@@ -548,7 +555,9 @@ export function createCameraController(
           hitTestNdc(0, 0) ??
           (interactables[0] ? findInteractable(interactables[0]) : null);
         if (found) {
-          zoomToTarget(found.meta.id);
+          if (!shouldZoom || shouldZoom(found.meta)) {
+            zoomToTarget(found.meta.id);
+          }
           onSelect(found.meta);
         }
         break;
