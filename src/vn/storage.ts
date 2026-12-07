@@ -29,6 +29,8 @@ export type SaveTable = Partial<Record<SlotId, SaveData>>;
 export interface Persistent {
   seen: string[];
   endings: string[];
+  /** Objetos curiosos de la sala 3D ya descubiertos. */
+  curios: string[];
 }
 
 function read<T>(key: string, fallback: T): T {
@@ -81,6 +83,7 @@ export function loadPersistent(): Persistent {
   return {
     seen: Array.isArray(data.seen) ? data.seen : [],
     endings: Array.isArray(data.endings) ? data.endings : [],
+    curios: Array.isArray(data.curios) ? data.curios : [],
   };
 }
 

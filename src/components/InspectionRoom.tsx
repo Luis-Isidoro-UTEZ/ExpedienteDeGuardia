@@ -41,6 +41,8 @@ interface Props {
   onReturnToConversation: () => void;
   onSceneReadyChange?: (ready: boolean) => void;
   onUserGesture?: () => void;
+  propNouns?: Record<string, string>;
+  onProp?: (id: string) => void;
 }
 
 export default function InspectionRoom({
@@ -71,6 +73,8 @@ export default function InspectionRoom({
   onReturnToConversation,
   onSceneReadyChange,
   onUserGesture,
+  propNouns,
+  onProp,
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const fallback = useRef<HTMLHeadingElement>(null);
@@ -82,6 +86,8 @@ export default function InspectionRoom({
   attentionRef.current = attentionTarget;
   const activeChannelRef = useRef<"ventanilla" | "intercom">(activeChannel);
   activeChannelRef.current = activeChannel;
+  const propRef = useRef({ propNouns, onProp });
+  propRef.current = { propNouns, onProp };
   const speakerRef = useRef(speakerName);
   speakerRef.current = speakerName;
   const callbacksRef = useRef({
@@ -147,6 +153,12 @@ export default function InspectionRoom({
           initialAttention: attentionRef.current,
           initialActiveChannel: activeChannelRef.current,
           terminalContent: terminal,
+          propNouns: propRef.current.propNouns,
+          onProp: (id) => {
+            if (!mounted) return;
+            callbacksRef.current.onUserGesture?.();
+            propRef.current.onProp?.(id);
+          },
           dossierCode,
           dossierTitle,
           time,

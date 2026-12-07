@@ -7,6 +7,7 @@ import {
   useState,
 } from "preact/hooks";
 import { channelFor, type Dossier, speakerFor } from "../../content/campaign";
+import { curiosities } from "../../content/curiosities";
 import type { MusicMood } from "../../game/music";
 import type { ShiftPreferences } from "../../game/preferences";
 import type { SoundEffect } from "../../game/sound";
@@ -110,6 +111,14 @@ export default function VnGame({
   const persistent = useRef(loadPersistent());
   const seen = useRef(new Set(persistent.current.seen));
   const [unlocked, setUnlocked] = useState(persistent.current.endings);
+  const [curioNote, setCurioNote] = useState<{
+    key: number;
+    noun: string;
+    text: string;
+    found: number;
+    isNew: boolean;
+  } | null>(null);
+  const curioCursor = useRef(new Map<string, number>());
 
   const command = current(script, vn);
   const auto = preferences.autoAdvanceMs > 0;
@@ -541,6 +550,46 @@ export default function VnGame({
         : roomSpeaker.id === "Inés"
           ? "Inés toca la puerta"
           : `${roomSpeaker.name} toca la ventanilla`;
+  const propNouns = useMemo(
+    () => Object.fromEntries(curiosities.map((c) => [c.id, c.noun])),
+    [],
+  );
+  const onProp = useCallback(
+    (id: string) => {
+      const curio = curiosities.find((c) => c.id === id);
+      if (!curio) return;
+      const index = curioCursor.current.get(id) ?? 0;
+      curioCursor.current.set(id, index + 1);
+      const isNew = !persistent.current.curios.includes(id);
+      if (isNew) {
+        persistent.current = {
+          ...persistent.current,
+          curios: [...persistent.current.curios, id],
+        };
+        savePersistent(persistent.current);
+        playSound("clue");
+      } else {
+        playSound("emote");
+      }
+      setCurioNote({
+        key: Date.now(),
+        noun: curio.noun,
+        text: curio.notes[index % curio.notes.length],
+        found: persistent.current.curios.length,
+        isNew,
+      });
+    },
+    [playSound],
+  );
+  useEffect(() => {
+    if (!curioNote) return;
+    const timer = window.setTimeout(() => setCurioNote(null), 6500);
+    return () => window.clearTimeout(timer);
+  }, [curioNote]);
+  useEffect(() => {
+    if (!roomVisible) setCurioNote(null);
+  }, [roomVisible]);
+
   const attend = useCallback(() => {
     if (current(script, vn).op !== "arrive") return;
     apply(proceed(script, vn));
@@ -631,7 +680,18 @@ export default function VnGame({
             onAttendIntercom={attend}
             onReturnToConversation={attend}
             onUserGesture={unlockAudio}
+            propNouns={propNouns}
+            onProp={onProp}
           />
+          {curioNote && roomVisible && !overlay && (
+            <aside key={curioNote.key} class="vn-curio" role="status">
+              <span class="vn-curio-kicker">
+                {curioNote.isNew ? "¡Curiosidad nueva! · " : ""}
+                {curioNote.noun} · {curioNote.found}/{curiosities.length}
+              </span>
+              <p>{curioNote.text}</p>
+            </aside>
+          )}
           {command.op === "inspect" && !textMode && !overlay && (
             <button
               type="button"

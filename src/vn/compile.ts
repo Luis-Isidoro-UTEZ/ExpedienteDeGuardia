@@ -1,4 +1,5 @@
 import { channelFor, type Dossier, speakerFor } from "../content/campaign";
+import { greetingFor } from "../content/greetings";
 import type { Question } from "../game/types";
 import { castBySpeaker } from "./cast";
 import type { BackgroundId, Command, Script } from "./types";
@@ -146,7 +147,9 @@ function compileQuestion(
   const channel = channelFor(dossier, speaker, questionIndex);
 
   emit(qid, { op: "label" });
-  if (stageKey(dossier, question, questionIndex) !== previousStage) {
+  const stageChanged =
+    stageKey(dossier, question, questionIndex) !== previousStage;
+  if (stageChanged) {
     emit(null, { op: "hide" });
     // La llegada se juega en la sala 3D: suena el canal y el jugador tiene
     // que girar y atenderlo. La narración llega después de contestar.
@@ -173,6 +176,14 @@ function compileQuestion(
     });
   }
   emit(null, { op: "show", who, expr: "neutral", call });
+  if (stageChanged) {
+    // Quien llama o se acerca habla primero.
+    emit(`${qid}:saludo`, {
+      op: "say",
+      who,
+      text: greetingFor(speaker, channel, qid),
+    });
+  }
   emit(`${qid}:pregunta`, { op: "say", who: "tu", text: question.leadIn });
   emit(`${qid}:testimonio`, {
     op: "say",

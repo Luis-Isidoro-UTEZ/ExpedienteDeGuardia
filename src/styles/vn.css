@@ -1635,3 +1635,34 @@
 .vn-ending-stats .is-rank dd {
   color: #fcd34d;
 }
+
+/* Notas de los objetos curiosos de la sala 3D */
+.vn-curio {
+  position: fixed;
+  left: 50%;
+  bottom: 6.4rem;
+  z-index: 4;
+  width: min(34rem, calc(100vw - 2rem));
+  padding: 0.8rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(252, 211, 77, 0.55);
+  background: rgba(15, 23, 42, 0.92);
+  color: #e2e8f0;
+  box-shadow: 0 1rem 2rem rgba(0, 0, 0, 0.45);
+  translate: -50% 0;
+  animation: vn-rise 320ms ease-out both;
+  pointer-events: none;
+}
+
+.vn-curio-kicker {
+  display: block;
+  font: 700 0.7rem / 1.2 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fcd34d;
+}
+
+.vn-curio p {
+  margin: 0.35rem 0 0;
+  font: 500 0.95rem / 1.4 var(--font-sans);
+}

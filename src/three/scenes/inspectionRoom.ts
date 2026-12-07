@@ -68,6 +68,10 @@ export interface MountInspectionRoomOptions {
   onBlocked?: (
     kind: "evidence" | "dossier" | "ventanilla" | "intercom",
   ) => void;
+  /** Nombre visible de cada objeto curioso, por identificador. */
+  propNouns?: Record<string, string>;
+  /** El jugador curioseó un objeto de la sala. */
+  onProp?: (id: string) => void;
 }
 
 export interface InspectionRoomController {
@@ -1434,6 +1438,35 @@ export function mountInspectionRoom(
   let lastFocusedId: string | null = null;
   let pulseClock = 0;
 
+  // Objetos curiosos: no hacen zoom ni bloquean la historia.
+  const propTargets: [string, THREE.Object3D[]][] = [
+    ["taza", [mugGroup]],
+    ["impresora", [printerGroup]],
+    ["lampara", [lampGroup]],
+    ["reloj", [clockRim, clockFace]],
+    ["tablero", [bulletinFrame, bulletinSurface]],
+    ["poster", [posterFrame, posterFace]],
+    ["rack", [rackGroup]],
+    ["teclado", [keyboardBase, keyCluster]],
+  ];
+  const propObjects: THREE.Object3D[] = [];
+  for (const [id, objects] of propTargets) {
+    const noun = options.propNouns?.[id];
+    if (!noun) continue;
+    const meta: InteractableMetadata = {
+      id: `prop:${id}`,
+      noun,
+      verb: "Curiosear",
+      keyHint: "Clic",
+      kind: "prop",
+      isEvidence: false,
+    };
+    for (const object of objects) {
+      object.userData.interactable = meta;
+      propObjects.push(object);
+    }
+  }
+
   /** Qué objetos responden según lo que reclama la atención ahora. */
   const isBlocked = (kind: string): boolean => {
     const waitingChannel =
@@ -1477,6 +1510,7 @@ export function mountInspectionRoom(
       dossierGroup,
       ventanillaGroup,
       intercomGroup,
+      ...propObjects,
     ],
     onUserGesture: () => {
       soundCue.unlock();
@@ -1487,7 +1521,7 @@ export function mountInspectionRoom(
     onPointerLockEscape: () => {
       options.onPointerLockEscape?.();
     },
-    shouldZoom: (meta) => !isBlocked(meta.kind),
+    shouldZoom: (meta) => meta.kind !== "prop" && !isBlocked(meta.kind),
     onFocusChange: (target) => {
       const nextId = target?.id ?? null;
       const terminalHovered = nextId === primaryEvidence.id;
@@ -1510,6 +1544,11 @@ export function mountInspectionRoom(
       options.onFocusChange?.(target);
     },
     onSelect: (meta) => {
+      if (meta.kind === "prop") {
+        soundCue.play("tooltip");
+        options.onProp?.(meta.id.replace(/^prop:/, ""));
+        return;
+      }
       if (isBlocked(meta.kind)) {
         soundCue.play("click");
         options.onBlocked?.(

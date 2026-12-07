@@ -88,6 +88,54 @@ const CHORD_PROGRESSION: { bass: number; notes: number[]; melody: number[] }[] =
 
 type Chord = { bass: number; notes: number[]; melody: number[] };
 
+/** Menú: tema nostálgico en Re (Dmaj9 -> Bm7 -> Gmaj7 -> A6). */
+const MENU_PROGRESSION: Chord[] = [
+  {
+    bass: 73.42,
+    notes: [146.83, 220.0, 277.18, 329.63],
+    melody: [739.99, 659.25, 587.33],
+  },
+  {
+    bass: 61.74,
+    notes: [146.83, 185.0, 220.0, 293.66],
+    melody: [587.33, 554.37, 493.88],
+  },
+  {
+    bass: 98.0,
+    notes: [196.0, 246.94, 293.66, 369.99],
+    melody: [493.88, 587.33, 659.25],
+  },
+  {
+    bass: 110.0,
+    notes: [220.0, 277.18, 329.63, 369.99],
+    melody: [554.37, 659.25, 739.99],
+  },
+];
+
+/** Conversación: cálida y en voz baja (Fmaj7 -> Am7 -> Bbmaj7 -> C6). */
+const DIALOGUE_PROGRESSION: Chord[] = [
+  {
+    bass: 87.31,
+    notes: [174.61, 220.0, 261.63, 329.63],
+    melody: [440.0, 523.25],
+  },
+  {
+    bass: 110.0,
+    notes: [164.81, 220.0, 261.63, 392.0],
+    melody: [392.0, 440.0],
+  },
+  {
+    bass: 116.54,
+    notes: [174.61, 233.08, 293.66, 349.23],
+    melody: [466.16, 440.0],
+  },
+  {
+    bass: 65.41,
+    notes: [196.0, 261.63, 329.63, 440.0],
+    melody: [523.25, 392.0],
+  },
+];
+
 /** Investigación: menor y suspendida (Am9 -> Fmaj7 -> Dm7 -> E7sus4). */
 const INSPECT_PROGRESSION: Chord[] = [
   {
@@ -190,13 +238,13 @@ interface Arrangement {
 
 const ARRANGEMENTS: Record<MusicMood, Arrangement> = {
   menu: {
-    progression: CHORD_PROGRESSION,
-    bar: 3.2,
-    brush: true,
+    progression: MENU_PROGRESSION,
+    bar: 3.6,
+    brush: false,
     tick: false,
     pulse: false,
-    arpeggio: false,
-    melodyPeak: 0.055,
+    arpeggio: true,
+    melodyPeak: 0.085,
   },
   intro: {
     progression: INTRO_PROGRESSION,
@@ -226,13 +274,13 @@ const ARRANGEMENTS: Record<MusicMood, Arrangement> = {
     melodyPeak: 0.04,
   },
   dialogue: {
-    progression: CHORD_PROGRESSION,
-    bar: 3.2,
-    brush: true,
+    progression: DIALOGUE_PROGRESSION,
+    bar: 3.4,
+    brush: false,
     tick: false,
     pulse: false,
     arpeggio: false,
-    melodyPeak: 0.05,
+    melodyPeak: 0.045,
   },
   inspect: {
     progression: INSPECT_PROGRESSION,
@@ -637,17 +685,26 @@ export function createBackgroundMusic(
 
   const setMood = (nextMood: MusicMood): void => {
     if (mood === nextMood) return;
-    const changesArrangement = ARRANGEMENTS[mood] !== ARRANGEMENTS[nextMood];
-    const sameProgression =
-      ARRANGEMENTS[mood].progression === ARRANGEMENTS[nextMood].progression;
     mood = nextMood;
     if (!enabled) return;
-    applyMix(0.22);
-    // Cada escena especial entra con su propio arreglo desde el primer acorde.
-    if (changesArrangement && !sameProgression && timerId !== null) {
+    const ctx = audioContext;
+    const gain = masterGain;
+    if (!ctx || !gain || ctx.state !== "running" || timerId === null) {
+      applyMix(0.22);
+      return;
+    }
+    // Cambio de escena audible: baja el volumen, entra el arreglo nuevo
+    // desde su primer acorde y vuelve a subir.
+    const now = ctx.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setTargetAtTime(0.0001, now, 0.07);
+    clearLoop();
+    timerId = window.setTimeout(() => {
+      timerId = null;
+      if (disposed || !enabled) return;
       stepIndex = 0;
       startLoopNow();
-    }
+    }, 320);
   };
 
   const isEnabled = (): boolean => enabled;

@@ -51,7 +51,7 @@ export interface InteractableMetadata {
   noun: string;
   verb: string;
   keyHint: string;
-  kind: "evidence" | "dossier" | "ventanilla" | "intercom";
+  kind: "evidence" | "dossier" | "ventanilla" | "intercom" | "prop";
   isEvidence: boolean;
   focusOffset?: THREE.Vector3;
 }
@@ -61,7 +61,7 @@ export interface FocusedTarget {
   noun: string;
   verb: string;
   keyHint: string;
-  kind: "evidence" | "dossier" | "ventanilla" | "intercom";
+  kind: "evidence" | "dossier" | "ventanilla" | "intercom" | "prop";
   isEvidence: boolean;
   screenX: number;
   screenY: number;

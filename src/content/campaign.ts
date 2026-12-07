@@ -155,7 +155,7 @@ const briefs: Omit<Dossier, "questions">[] = [
             author: "Beto · Caja 03",
             color: "#38bdf8",
             time: "08:42",
-            text: "Ya llegó la Lenta 🐢 abran otra caja jaja",
+            text: "Ya llegó la Tortuga 🐢 abran otra caja jaja",
             reactions: [
               { emoji: "😂", count: 4 },
               { emoji: "🐢", count: 2 },
@@ -180,7 +180,7 @@ const briefs: Omit<Dossier, "questions">[] = [
             author: "Rafa · Caja 01",
             color: "#fb923c",
             time: "14:05",
-            text: "¿Quién cubre a la Lenta en la comida? Así cerramos mañana 🐢",
+            text: "¿Quién cubre a la Tortuga en la comida? Así cerramos mañana 🐢",
             reactions: [{ emoji: "😂", count: 5 }],
           },
           {
@@ -188,7 +188,7 @@ const briefs: Omit<Dossier, "questions">[] = [
             author: "Beto · Caja 03",
             color: "#38bdf8",
             time: "18:51",
-            text: "La Lenta otra vez en la 02 🐢🐢🐢 reenvíenlo",
+            text: "La Tortuga otra vez en la 02 🐢🐢🐢 reenvíenlo",
             reactions: [
               { emoji: "😂", count: 6 },
               { emoji: "🔁", count: 2 },
