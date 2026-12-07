@@ -7,7 +7,11 @@ export type SoundEffect =
   | "dialogue"
   | "dossier"
   | "decisionOk"
-  | "decisionWarn";
+  | "decisionWarn"
+  | "knock"
+  | "ring"
+  | "typeBlip"
+  | "pause";
 
 const AUDIO_FILES: Partial<Record<SoundEffect, string>> = {
   hover: "/audio/ui-hover.wav",
@@ -143,7 +147,8 @@ export function createGameSound(initialMuted = false): GameSoundController {
     if (disposed || muted) return;
 
     const nowMs = performance.now();
-    const minInterval = effect === "hover" ? 65 : 35;
+    const minInterval =
+      effect === "typeBlip" ? 42 : effect === "hover" ? 65 : 35;
     if (nowMs - (lastPlayedAt.get(effect) ?? 0) < minInterval) return;
     lastPlayedAt.set(effect, nowMs);
 
@@ -222,6 +227,30 @@ export function createGameSound(initialMuted = false): GameSoundController {
         }
         playTone(ctx, 349.23, 0.02, 0.12, 0.06, "sine");
         playTone(ctx, 311.13, 0.11, 0.18, 0.055, "sine");
+        break;
+      }
+      case "knock": {
+        // Dos golpes cálidos sobre vidrio/madera de la ventanilla.
+        playTone(ctx, jitter(145, 8), 0, 0.075, 0.11, "triangle");
+        playTone(ctx, jitter(192, 10), 0.01, 0.05, 0.05, "sine");
+        playTone(ctx, jitter(150, 8), 0.16, 0.08, 0.1, "triangle");
+        playTone(ctx, jitter(198, 10), 0.17, 0.05, 0.045, "sine");
+        break;
+      }
+      case "ring": {
+        // Timbre breve y suave del intercomunicador de escritorio.
+        playTone(ctx, 740, 0, 0.14, 0.055, "sine");
+        playTone(ctx, 987.77, 0.12, 0.18, 0.05, "sine");
+        break;
+      }
+      case "typeBlip": {
+        // Pulso mínimo para texto tipo novela visual.
+        playTone(ctx, jitter(460, 48), 0, 0.026, 0.015, "triangle");
+        break;
+      }
+      case "pause": {
+        playTone(ctx, 440, 0, 0.07, 0.045, "sine");
+        playTone(ctx, 330, 0.055, 0.09, 0.04, "sine");
         break;
       }
     }

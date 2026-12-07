@@ -6,9 +6,9 @@ import {
 } from "../game/sound";
 
 export const CAMERA_LIMITS = {
-  minYaw: -0.62,
-  maxYaw: 0.62,
-  minPitch: -0.3,
+  minYaw: -1.14,
+  maxYaw: 1.14,
+  minPitch: -0.32,
   maxPitch: 0.24,
 } as const;
 
@@ -47,6 +47,7 @@ export interface InteractableMetadata {
   noun: string;
   verb: string;
   keyHint: string;
+  kind: "evidence" | "dossier" | "ventanilla" | "intercom";
   isEvidence: boolean;
   focusOffset?: THREE.Vector3;
 }
@@ -56,6 +57,7 @@ export interface FocusedTarget {
   noun: string;
   verb: string;
   keyHint: string;
+  kind: "evidence" | "dossier" | "ventanilla" | "intercom";
   isEvidence: boolean;
   screenX: number;
   screenY: number;
@@ -142,11 +144,11 @@ export function createCameraController(
   let targetPitch = currentPitch;
   let zoomProgress = 0;
   let targetZoom = 0;
-  let activeZoomId: string | null = null;
   let isActive = false;
   let elapsed = 0;
 
   let activePointerId: number | null = null;
+  let activePointerType = "mouse";
   let lastX = 0;
   let lastY = 0;
   let dragDistance = 0;
@@ -171,12 +173,16 @@ export function createCameraController(
       canvas.style.cursor = "default";
       return;
     }
-    if (activePointerId !== null && dragDistance > 6) {
+    if (
+      activePointerId !== null &&
+      activePointerType !== "mouse" &&
+      dragDistance > 6
+    ) {
       canvas.style.cursor = "grabbing";
     } else if (focusedId) {
       canvas.style.cursor = "pointer";
     } else {
-      canvas.style.cursor = "grab";
+      canvas.style.cursor = "default";
     }
   };
 
@@ -230,6 +236,7 @@ export function createCameraController(
         noun: focusedMeta.noun,
         verb: focusedMeta.verb,
         keyHint: focusedMeta.keyHint,
+        kind: focusedMeta.kind,
         isEvidence: focusedMeta.isEvidence,
         screenX,
         screenY,
@@ -252,7 +259,6 @@ export function createCameraController(
 
   const rotateBy = (deltaYaw: number, deltaPitch = 0): void => {
     targetZoom = 0;
-    activeZoomId = null;
     targetYaw = clampAngle(
       targetYaw + deltaYaw,
       CAMERA_LIMITS.minYaw,
@@ -267,7 +273,6 @@ export function createCameraController(
 
   const centerView = (): void => {
     targetZoom = 0;
-    activeZoomId = null;
     targetYaw = clampAngle(
       defaultYaw,
       CAMERA_LIMITS.minYaw,
@@ -283,7 +288,6 @@ export function createCameraController(
   const zoomToTarget = (targetId: string): void => {
     const preset = zoomTargets[targetId] ?? Object.values(zoomTargets)[0];
     if (!preset) return;
-    activeZoomId = targetId;
     currentZoomPos.copy(preset.position);
     targetZoom = 1;
     targetYaw = clampAngle(
@@ -303,6 +307,7 @@ export function createCameraController(
     isActive = nextActive;
     if (!isActive) {
       pointerInside = false;
+      activePointerId = null;
       setFocused(null);
     }
     updateCursor();
@@ -313,11 +318,12 @@ export function createCameraController(
     if (event.button !== 0 && event.pointerType === "mouse") return;
     onUserGesture?.();
     activePointerId = event.pointerId;
+    activePointerType = event.pointerType;
     lastX = event.clientX;
     lastY = event.clientY;
     dragDistance = 0;
     suppressClick = false;
-    if (canvas.setPointerCapture) {
+    if (event.pointerType !== "mouse" && canvas.setPointerCapture) {
       try {
         canvas.setPointerCapture(event.pointerId);
       } catch {
@@ -327,13 +333,42 @@ export function createCameraController(
     updateCursor();
   };
 
+  const applyHoverMouseLook = (clientX: number, clientY: number): void => {
+    if (targetZoom > 0.5) return;
+    const bounds = canvas.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) return;
+    const nx = clampAngle(
+      ((clientX - bounds.left) / bounds.width) * 2 - 1,
+      -1,
+      1,
+    );
+    const ny = clampAngle(
+      ((clientY - bounds.top) / bounds.height) * 2 - 1,
+      -1,
+      1,
+    );
+    // Curva suave: estable en el centro para apuntar con precisión, amplio giro en los bordes.
+    const curvedX = Math.sign(nx) * Math.abs(nx) ** 1.15;
+    targetYaw = clampAngle(
+      -curvedX * 1.08,
+      CAMERA_LIMITS.minYaw,
+      CAMERA_LIMITS.maxYaw,
+    );
+    targetPitch = clampAngle(
+      defaultPitch - ny * 0.21,
+      CAMERA_LIMITS.minPitch,
+      CAMERA_LIMITS.maxPitch,
+    );
+  };
+
   const onPointerMove = (event: PointerEvent): void => {
     if (!isActive) return;
     pointerInside = true;
     lastPointerClientX = event.clientX;
     lastPointerClientY = event.clientY;
 
-    if (activePointerId === event.pointerId) {
+    // En pantallas táctiles o lápiz, permitir arrastre natural.
+    if (activePointerId === event.pointerId && event.pointerType !== "mouse") {
       const dx = event.clientX - lastX;
       const dy = event.clientY - lastY;
       lastX = event.clientX;
@@ -343,8 +378,7 @@ export function createCameraController(
       if (dragDistance > 6) {
         suppressClick = true;
         targetZoom = 0;
-        activeZoomId = null;
-        const sensitivity = 0.0028;
+        const sensitivity = 0.003;
         targetYaw = clampAngle(
           targetYaw - dx * sensitivity,
           CAMERA_LIMITS.minYaw,
@@ -358,6 +392,11 @@ export function createCameraController(
       }
       updateCursor();
       return;
+    }
+
+    // En escritorio con ratón: cámara libre sin mantener clic sostenido.
+    if (event.pointerType === "mouse") {
+      applyHoverMouseLook(event.clientX, event.clientY);
     }
 
     setFocused(hitTestClient(event.clientX, event.clientY) ?? hitTestNdc(0, 0));
@@ -449,13 +488,6 @@ export function createCameraController(
         if (found) {
           zoomToTarget(found.meta.id);
           onSelect(found.meta);
-        }
-        break;
-      }
-      case "Escape": {
-        if (activeZoomId) {
-          event.preventDefault();
-          centerView();
         }
         break;
       }

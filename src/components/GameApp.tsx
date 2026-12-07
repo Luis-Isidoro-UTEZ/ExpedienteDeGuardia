@@ -5,7 +5,11 @@ import {
   useRef,
   useState,
 } from "preact/hooks";
-import { type Dossier, speakerFor } from "../content/campaign";
+import {
+  type Dossier,
+  type SpeakerPose,
+  speakerFor,
+} from "../content/campaign";
 import {
   advanceTurn,
   countSupported,
@@ -15,13 +19,19 @@ import {
 } from "../game/campaign";
 import { demoMeta } from "../game/demo";
 import {
+  type BackgroundMusicController,
+  createBackgroundMusic,
+} from "../game/music";
+import {
   createGameSound,
   type GameSoundController,
   type SoundEffect,
 } from "../game/sound";
+import type { AttentionTarget } from "../three/scenes/inspectionRoom";
 import DecisionPanel from "./DecisionPanel";
-import DialoguePanel, { SpeakerPortrait } from "./DialoguePanel";
-import InspectionRoom from "./InspectionRoom";
+import DialoguePanel, { VnBackdropStage } from "./DialoguePanel";
+import InspectionRoom, { type RoomMode } from "./InspectionRoom";
+import PauseMenu from "./PauseMenu";
 
 interface Props {
   dossiers: Dossier[];
@@ -33,36 +43,68 @@ export default function GameApp({ dossiers, demo = false }: Props) {
     (state, action: TurnAction) => advanceTurn(dossiers, state, action),
     initialTurn,
   );
-  const [muted, setMuted] = useState(false);
+  const [sfxMuted, setSfxMuted] = useState(false);
+  const [musicEnabled, setMusicEnabled] = useState(true);
+  const [pauseOpen, setPauseOpen] = useState(false);
+  const [textMode, setTextMode] = useState(false);
+  const [centerRequest, setCenterRequest] = useState(0);
+
+  // Control diegético 3D ↔ 2D: al iniciar cada expediente el jugador está en la sala 3D
+  // y atiende la ventanilla o el intercomunicador para pasar al escenario 2D.
+  const [arrivedUnits, setArrivedUnits] = useState<Record<number, boolean>>({});
+  const [freeRoamRoom, setFreeRoamRoom] = useState(false);
+
   const soundRef = useRef<GameSoundController | null>(null);
+  const musicRef = useRef<BackgroundMusicController | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     soundRef.current = createGameSound(false);
+    musicRef.current = createBackgroundMusic(true);
     return () => {
       soundRef.current?.dispose();
       soundRef.current = null;
+      musicRef.current?.dispose();
+      musicRef.current = null;
     };
   }, []);
 
   useEffect(() => {
-    soundRef.current?.setMuted(muted);
-  }, [muted]);
+    soundRef.current?.setMuted(sfxMuted);
+  }, [sfxMuted]);
 
-  const playSound = useCallback((effect: SoundEffect) => {
+  useEffect(() => {
+    musicRef.current?.setEnabled(musicEnabled);
+  }, [musicEnabled]);
+
+  const unlockAudio = useCallback(() => {
     soundRef.current?.unlock();
-    soundRef.current?.play(effect);
+    musicRef.current?.unlock();
   }, []);
 
-  const inspecting =
-    turn.stage === "question" && turn.progress.step === "inspection";
-  const stageKey = `${turn.dossierIndex}:${turn.questionIndex}:${turn.stage}:${turn.progress.step}`;
-  const previousKey = useRef(stageKey);
+  const playSound = useCallback(
+    (effect: SoundEffect) => {
+      unlockAudio();
+      soundRef.current?.play(effect);
+    },
+    [unlockAudio],
+  );
+
+  // Tecla Esc global para pausar o reanudar el turno en cualquier pantalla
   useEffect(() => {
-    if (!inspecting && previousKey.current !== stageKey)
-      titleRef.current?.focus();
-    previousKey.current = stageKey;
-  }, [inspecting, stageKey]);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      unlockAudio();
+      setPauseOpen((prev) => {
+        const next = !prev;
+        soundRef.current?.play("pause");
+        return next;
+      });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [unlockAudio]);
 
   const dossier = dossiers[turn.dossierIndex];
   const question = dossier.questions[turn.questionIndex];
@@ -72,18 +114,95 @@ export default function GameApp({ dossiers, demo = false }: Props) {
   const decisive = entries.find((entry) => entry.evidenceId);
   const selectedChoice =
     turn.progress.step === "feedback" ? turn.log.at(-1)?.choice : undefined;
+
+  const isArrivalRoom =
+    turn.stage === "question" &&
+    turn.questionIndex === 0 &&
+    turn.progress.step === "testimony" &&
+    !arrivedUnits[dossier.unit];
+
+  const isInspecting =
+    turn.stage === "question" && turn.progress.step === "inspection";
+
+  const showRoom3D =
+    isArrivalRoom ||
+    isInspecting ||
+    (freeRoamRoom && turn.stage === "question");
+
+  const roomMode: RoomMode = isArrivalRoom
+    ? "arrival"
+    : isInspecting
+      ? "inspect"
+      : "free";
+
+  const attentionTarget: AttentionTarget = isArrivalRoom
+    ? speaker.channel
+    : isInspecting
+      ? "terminal"
+      : freeRoamRoom
+        ? speaker.channel
+        : null;
+
+  const objectiveHint = isArrivalRoom
+    ? speaker.arrivalCue
+    : isInspecting
+      ? `Revisa la terminal · ${anchor.evidence?.label ?? "Evidencia"}`
+      : `Sala de guardia · Haz clic en ${
+          speaker.channel === "intercom" ? "el intercom" : "la ventanilla"
+        } para volver con ${speaker.name}`;
+
+  // Música adaptativa según el contexto (sala 3D, diálogo 2D o inspección)
+  useEffect(() => {
+    musicRef.current?.setMood(
+      isInspecting ? "inspect" : showRoom3D ? "room" : "dialogue",
+    );
+  }, [isInspecting, showRoom3D]);
+
+  // Sonido suave de llamada o toque al cambiar de expediente o canal
+  const lastChannelKey = useRef("");
+  useEffect(() => {
+    const key = `${dossier.unit}:${turn.questionIndex}:${speaker.channel}:${isArrivalRoom}`;
+    if (lastChannelKey.current && lastChannelKey.current !== key) {
+      if (isArrivalRoom) {
+        soundRef.current?.play(
+          speaker.channel === "intercom" ? "ring" : "knock",
+        );
+      }
+    }
+    lastChannelKey.current = key;
+  }, [dossier.unit, turn.questionIndex, speaker.channel, isArrivalRoom]);
+
+  const stageKey = `${turn.dossierIndex}:${turn.questionIndex}:${turn.stage}:${turn.progress.step}:${showRoom3D}`;
+  const previousKey = useRef(stageKey);
+  useEffect(() => {
+    if (!showRoom3D && !pauseOpen && previousKey.current !== stageKey) {
+      titleRef.current?.focus();
+    }
+    previousKey.current = stageKey;
+  }, [showRoom3D, pauseOpen, stageKey]);
+
+  const speakerPose: SpeakerPose = selectedChoice
+    ? selectedChoice.defensible
+      ? "relieved"
+      : "worried"
+    : "neutral";
+
+  const supportedCount = countSupported(turn.log);
+  const riskCount = turn.log.length - supportedCount;
+
   const heading =
     turn.stage === "complete"
       ? "Fin del turno"
       : turn.stage === "verdict"
         ? "Dictamen del expediente"
-        : inspecting
-          ? "Terminal de guardia"
-          : turn.progress.step === "feedback"
-            ? "Consecuencia"
-            : turn.progress.step === "decision"
-              ? "Tu decisión"
-              : question.title;
+        : question.title;
+
+  const enterConversationFromRoom = useCallback(() => {
+    unlockAudio();
+    setArrivedUnits((prev) => ({ ...prev, [dossier.unit]: true }));
+    setFreeRoamRoom(false);
+    setTextMode(false);
+  }, [dossier.unit, unlockAudio]);
 
   const handleOpen = () => {
     playSound(question.evidence ? "click" : "dialogue");
@@ -92,6 +211,8 @@ export default function GameApp({ dossiers, demo = false }: Props) {
 
   const handleInspect = (evidenceId: string) => {
     playSound("evidence");
+    setFreeRoamRoom(false);
+    setTextMode(false);
     dispatch({ type: "inspect", evidenceId });
   };
 
@@ -106,22 +227,27 @@ export default function GameApp({ dossiers, demo = false }: Props) {
       turn.stage === "verdict" ||
       turn.questionIndex + 1 === dossier.questions.length;
     playSound(isEndingDossier ? "dossier" : "dialogue");
+    setFreeRoamRoom(false);
     dispatch({ type: "next" });
   };
 
   const handleRestart = () => {
     playSound("dossier");
+    setArrivedUnits({});
+    setFreeRoamRoom(false);
+    setTextMode(false);
     dispatch({ type: "restart" });
   };
 
-  const showAsymmetricDialogue =
-    turn.stage === "question" &&
-    (turn.progress.step === "testimony" ||
-      turn.progress.step === "decision" ||
-      turn.progress.step === "feedback");
+  const showVnScene = !showRoom3D && turn.stage === "question";
+  const showSummary = !showRoom3D && turn.stage !== "question";
 
   return (
-    <div class={`game-shell ${inspecting ? "is-inspecting" : "is-dialog"}`}>
+    <div
+      class={`game-shell ${
+        showRoom3D ? "is-inspecting" : showVnScene ? "is-vn" : "is-summary"
+      }`}
+    >
       {anchor.evidence && (
         <InspectionRoom
           key={dossier.unit}
@@ -130,95 +256,155 @@ export default function GameApp({ dossiers, demo = false }: Props) {
           dossierTitle={dossier.title}
           time={dossier.time}
           terminal={dossier.terminal}
-          active={inspecting}
-          muted={muted}
-          onMute={() => setMuted((prev) => !prev)}
-          onInspect={handleInspect}
-          onBack={() => {
-            playSound("click");
-            dispatch({ type: "back" });
+          active={showRoom3D}
+          paused={pauseOpen}
+          roomMode={roomMode}
+          objectiveHint={objectiveHint}
+          attentionTarget={attentionTarget}
+          speakerName={speaker.name}
+          muted={sfxMuted}
+          textMode={textMode}
+          centerRequest={centerRequest}
+          onCloseTextMode={() => setTextMode(false)}
+          onOpenPause={() => {
+            playSound("pause");
+            setPauseOpen(true);
           }}
+          onInspect={handleInspect}
+          onAttendVentanilla={enterConversationFromRoom}
+          onAttendIntercom={enterConversationFromRoom}
+          onReturnToConversation={enterConversationFromRoom}
+          onUserGesture={unlockAudio}
         />
       )}
 
-      {!inspecting && (
-        <header class="game-top">
-          <a class="top-nav-link" href="/">
-            ‹ Menú
-          </a>
-          <div class="game-location">
-            <span>
-              {demo
-                ? "Demostración"
-                : `Expediente ${turn.dossierIndex + 1} de ${dossiers.length}`}{" "}
-              · {dossier.time}
-            </span>
-            <strong>{dossier.title}</strong>
-          </div>
-          <div class="top-right">
-            <span class="game-counter">
-              {turn.stage === "question"
-                ? `${turn.questionIndex + 1} / ${dossier.questions.length}`
-                : "Bitácora"}
-            </span>
-            <button
-              type="button"
-              class="mute-chip"
-              aria-pressed={muted}
-              onClick={() => setMuted((prev) => !prev)}
-            >
-              {muted ? "Sonido: OFF" : "Sonido: ON"}
-            </button>
-          </div>
-        </header>
+      {/* Escenario 2D ilustrado a pantalla completa con sprite multi-pose */}
+      {showVnScene && (
+        <>
+          <VnBackdropStage
+            speaker={speaker}
+            pose={speakerPose}
+            speaking={turn.progress.step !== "decision"}
+          />
+
+          <header class="vn-top-hud">
+            <div class="vn-scene-pill">
+              <span class="vn-pill-time">{dossier.time}</span>
+              <span class="vn-pill-place">{speaker.locationLabel}</span>
+              <span class="vn-pill-progress">
+                {demo
+                  ? "Demo"
+                  : `Exp. ${turn.dossierIndex + 1}/${dossiers.length}`}{" "}
+                · {turn.questionIndex + 1}/{dossier.questions.length}
+              </span>
+            </div>
+
+            <div class="vn-top-right">
+              <output
+                class="shift-meters"
+                aria-label={`Resguardo: ${supportedCount}. Riesgo: ${riskCount}.`}
+              >
+                <span class="meter-chip is-ok">
+                  Resguardo <strong>{supportedCount}</strong>
+                </span>
+                <span class="meter-chip is-warn">
+                  Riesgo <strong>{riskCount}</strong>
+                </span>
+              </output>
+
+              <button
+                type="button"
+                class="room-pill-btn"
+                onClick={() => {
+                  playSound("pause");
+                  setPauseOpen(true);
+                }}
+              >
+                <kbd>Esc</kbd> Pausa
+              </button>
+            </div>
+          </header>
+
+          <section
+            class={`vn-foreground step-${turn.progress.step}`}
+            key={stageKey}
+            aria-label={heading}
+          >
+            <h1 ref={titleRef} tabIndex={-1} class="sr-only">
+              {heading}
+            </h1>
+
+            {turn.progress.step === "testimony" && (
+              <DialoguePanel
+                speaker={speaker}
+                question={question}
+                opening={turn.questionIndex === 0 ? dossier.opening : undefined}
+                onStart={handleOpen}
+                onOpenRoom={() => setFreeRoamRoom(true)}
+                onOpenPause={() => {
+                  playSound("pause");
+                  setPauseOpen(true);
+                }}
+                onSound={playSound}
+              />
+            )}
+
+            {(turn.progress.step === "decision" ||
+              turn.progress.step === "feedback") && (
+              <DecisionPanel
+                speaker={speaker}
+                question={question}
+                selectedChoice={selectedChoice}
+                closingReplies={
+                  question.id === "U2-05" ? demoMeta.closingReplies : {}
+                }
+                onSelectChoice={handleAnswer}
+                onContinue={handleContinue}
+                continueLabel={
+                  turn.questionIndex + 1 === dossier.questions.length
+                    ? "Ver dictamen"
+                    : "Siguiente"
+                }
+                onOpenRoom={
+                  turn.progress.step === "decision"
+                    ? () => setFreeRoamRoom(true)
+                    : undefined
+                }
+                onOpenPause={() => {
+                  playSound("pause");
+                  setPauseOpen(true);
+                }}
+                onSound={playSound}
+              />
+            )}
+          </section>
+        </>
       )}
 
-      <section
-        class={`game-overlay stage-${turn.stage} step-${turn.progress.step}`}
-        key={stageKey}
-        aria-label={heading}
-      >
-        {showAsymmetricDialogue ? (
-          <div class="asymmetric-stage">
-            <div class="stage-portrait">
-              <SpeakerPortrait speaker={speaker} />
+      {/* Dictamen por expediente y cierre del turno */}
+      {showSummary && (
+        <>
+          <header class="vn-top-hud">
+            <div class="vn-scene-pill">
+              <span class="vn-pill-time">{dossier.time}</span>
+              <span class="vn-pill-place">{dossier.title}</span>
+              <span class="vn-pill-progress">Bitácora de guardia</span>
             </div>
-            <div class="stage-panel">
-              <h1 ref={titleRef} tabIndex={-1} class="stage-title">
-                {heading}
-              </h1>
-              {turn.progress.step === "testimony" && (
-                <DialoguePanel
-                  question={question}
-                  opening={
-                    turn.questionIndex === 0 ? dossier.opening : undefined
-                  }
-                  onStart={handleOpen}
-                  onSound={playSound}
-                />
-              )}
-              {(turn.progress.step === "decision" ||
-                turn.progress.step === "feedback") && (
-                <DecisionPanel
-                  question={question}
-                  selectedChoice={selectedChoice}
-                  closingReplies={
-                    question.id === "U2-05" ? demoMeta.closingReplies : {}
-                  }
-                  onSelectChoice={handleAnswer}
-                  onContinue={handleContinue}
-                  continueLabel={
-                    turn.questionIndex + 1 === dossier.questions.length
-                      ? "Ver dictamen"
-                      : "Siguiente decisión"
-                  }
-                  onSound={playSound}
-                />
-              )}
+            <div class="vn-top-right">
+              <button
+                type="button"
+                class="room-pill-btn"
+                onClick={() => {
+                  playSound("pause");
+                  setPauseOpen(true);
+                }}
+              >
+                <kbd>Esc</kbd> Pausa
+              </button>
             </div>
-          </div>
-        ) : (
-          !inspecting && (
+          </header>
+
+          <section class="game-overlay is-summary-overlay" aria-label={heading}>
             <div class="stage-panel stage-summary">
               <h1 ref={titleRef} tabIndex={-1} class="stage-title">
                 {heading}
@@ -312,9 +498,52 @@ export default function GameApp({ dossiers, demo = false }: Props) {
                 </div>
               )}
             </div>
-          )
-        )}
-      </section>
+          </section>
+        </>
+      )}
+
+      <PauseMenu
+        open={pauseOpen}
+        demo={demo}
+        inRoom={showRoom3D}
+        musicEnabled={musicEnabled}
+        sfxMuted={sfxMuted}
+        canSwitchView={turn.stage === "question" && !isInspecting}
+        canOpenTextFallback={Boolean(anchor.evidence)}
+        onClose={() => {
+          playSound("click");
+          setPauseOpen(false);
+        }}
+        onToggleMusic={() => {
+          const next = !musicEnabled;
+          setMusicEnabled(next);
+          musicRef.current?.setEnabled(next);
+          if (next) musicRef.current?.start();
+          playSound("click");
+        }}
+        onToggleSfx={() => {
+          setSfxMuted((prev) => !prev);
+        }}
+        onToggleRoomView={() => {
+          playSound("click");
+          if (showRoom3D) {
+            enterConversationFromRoom();
+          } else {
+            setFreeRoamRoom(true);
+          }
+        }}
+        onCenterCamera={() => {
+          playSound("click");
+          setCenterRequest((n) => n + 1);
+        }}
+        onOpenTextFallback={() => {
+          playSound("dossier");
+          setFreeRoamRoom(true);
+          setTextMode(true);
+        }}
+        onRestart={handleRestart}
+        onSound={playSound}
+      />
 
       <noscript>
         <div class="game-overlay">

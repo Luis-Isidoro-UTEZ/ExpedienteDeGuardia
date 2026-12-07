@@ -32,15 +32,20 @@ export interface TerminalScreenContent {
   thirdPartyAlert: string;
 }
 
+export type AttentionTarget = "ventanilla" | "intercom" | "terminal" | null;
+
 export interface MountInspectionRoomOptions {
   inspectionPoints: InspectionPoint[];
   initialMuted?: boolean;
+  initialAttention?: AttentionTarget;
   terminalContent?: TerminalScreenContent;
   dossierCode?: string;
   dossierTitle?: string;
   time?: string;
   onSelect: (evidenceId: string) => void;
   onInspectDossier?: () => void;
+  onAttendVentanilla?: () => void;
+  onAttendIntercom?: () => void;
   onFocusChange?: (target: FocusedTarget | null) => void;
   onMetrics?: (metrics: SceneMetrics) => void;
 }
@@ -50,6 +55,9 @@ export interface InspectionRoomController {
   centerView: () => void;
   focusTerminal: () => void;
   focusDossier: () => void;
+  focusVentanilla: () => void;
+  focusIntercom: () => void;
+  setAttentionTarget: (target: AttentionTarget) => void;
   setActive: (active: boolean) => void;
   setMuted: (muted: boolean) => void;
   isMuted: () => boolean;
@@ -318,6 +326,49 @@ function createStoreAisleTexture(): THREE.CanvasTexture {
     for (let y = 0; y < 90; y += 16) {
       ctx.fillRect(0, y, 512, 6);
     }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function createPrivacyPosterTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 384;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#FEF3C7";
+    ctx.fillRect(0, 0, 384, 512);
+    ctx.fillStyle = "#0F172A";
+    ctx.fillRect(0, 0, 384, 88);
+    ctx.fillStyle = "#F59E0B";
+    ctx.fillRect(0, 88, 384, 8);
+    ctx.fillStyle = "#F8FAFC";
+    ctx.font = "bold 24px system-ui, sans-serif";
+    ctx.fillText("TIENDA CENTRO · TI", 28, 54);
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "bold 21px system-ui, sans-serif";
+    ctx.fillText("GUÍA RÁPIDA DE GUARDIA", 28, 140);
+    ctx.font = "17px system-ui, sans-serif";
+    ctx.fillStyle = "#1E293B";
+    const lines = [
+      "• Atiende ventanilla e intercom.",
+      "• Contrasta evidencia en terminal.",
+      "• Resguarda datos de terceros.",
+      "• Documenta cada incidente.",
+      "",
+      "LFPDPPP · LFDA · Código Penal",
+      "Turno vespertino 14:00 - 22:00",
+    ];
+    lines.forEach((line, index) => {
+      ctx.fillText(line, 28, 188 + index * 34);
+    });
+    ctx.fillStyle = "#06B6D4";
+    ctx.fillRect(28, 438, 328, 44);
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "bold 17px ui-monospace, monospace";
+    ctx.fillText("EXPEDIENTE DE GUARDIA", 58, 466);
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -614,22 +665,193 @@ export function mountInspectionRoom(
   );
   leftTrim.position.set(-1.67, 0.075, 0.8);
 
-  scene.add(backWall, backTrim, leftWall, leftTrim);
-
-  // Ventanilla hacia el pasillo vespertino de la tienda
-  const aisleTex = registerTexture(createStoreAisleTexture());
-  const windowFrame = new THREE.Mesh(
-    new THREE.BoxGeometry(0.09, 1.02, 1.54),
-    new THREE.MeshStandardMaterial({ color: "#1E293B", roughness: 0.6 }),
+  // Pared derecha completa, pared trasera detrás de la cámara y techo (0 vacíos al girar 360°)
+  const rightWall = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, 3.2, 4.8),
+    wallMat,
   );
-  windowFrame.position.set(-1.6, 1.5, -0.02);
+  rightWall.position.set(1.76, 1.6, 0.8);
+  const rightTrim = new THREE.Mesh(
+    new THREE.BoxGeometry(0.15, 0.15, 4.8),
+    trimMat,
+  );
+  rightTrim.position.set(1.75, 0.075, 0.8);
+
+  const frontWall = new THREE.Mesh(
+    new THREE.BoxGeometry(5.8, 3.2, 0.12),
+    wallMat,
+  );
+  frontWall.position.set(0.1, 1.6, 2.55);
+
+  const ceiling = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.8, 4.8),
+    new THREE.MeshStandardMaterial({
+      color: "#d8c7ab",
+      roughness: 0.94,
+    }),
+  );
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.set(0.05, 3.16, 0.8);
+
+  const ceilingFixture = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, 0.05, 0.34),
+    new THREE.MeshStandardMaterial({
+      color: "#FEF3C7",
+      emissive: new THREE.Color("#FDE68A"),
+      emissiveIntensity: 0.75,
+      roughness: 0.4,
+    }),
+  );
+  ceilingFixture.position.set(0.05, 3.12, 0.25);
+
+  scene.add(
+    backWall,
+    backTrim,
+    leftWall,
+    leftTrim,
+    rightWall,
+    rightTrim,
+    frontWall,
+    ceiling,
+    ceilingFixture,
+  );
+
+  // Ventanilla interactuable hacia el pasillo vespertino de la tienda (acceso a escena 2D)
+  const ventanillaMeta: InteractableMetadata = {
+    id: "ventanilla",
+    noun: "Ventanilla",
+    verb: "Atender",
+    keyHint: "Clic",
+    kind: "ventanilla",
+    isEvidence: false,
+    focusOffset: new THREE.Vector3(0.12, 0.04, 0),
+  };
+  const ventanillaGroup = new THREE.Group();
+  ventanillaGroup.position.set(-1.6, 1.5, -0.02);
+  ventanillaGroup.userData.interactable = ventanillaMeta;
+
+  const aisleTex = registerTexture(createStoreAisleTexture());
+  const windowFrameMat = new THREE.MeshStandardMaterial({
+    color: "#1E293B",
+    emissive: new THREE.Color("#F59E0B"),
+    emissiveIntensity: 0.08,
+    roughness: 0.55,
+  });
+  const windowFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(0.1, 1.04, 1.56),
+    windowFrameMat,
+  );
+  const windowSill = new THREE.Mesh(
+    new THREE.BoxGeometry(0.22, 0.045, 1.62),
+    new THREE.MeshStandardMaterial({ color: "#7c5230", roughness: 0.68 }),
+  );
+  windowSill.position.set(0.07, -0.52, 0);
   const windowPane = new THREE.Mesh(
     new THREE.PlaneGeometry(1.38, 0.88),
     new THREE.MeshBasicMaterial({ map: aisleTex }),
   );
   windowPane.rotation.y = Math.PI / 2;
-  windowPane.position.set(-1.545, 1.5, -0.02);
-  scene.add(windowFrame, windowPane);
+  windowPane.position.set(0.056, 0, 0);
+
+  // Indicador cálido cuando alguien espera en la ventanilla
+  const windowBeaconMat = new THREE.MeshStandardMaterial({
+    color: "#F59E0B",
+    emissive: new THREE.Color("#F59E0B"),
+    emissiveIntensity: 1.4,
+    roughness: 0.3,
+  });
+  const windowBeacon = new THREE.Mesh(
+    new THREE.BoxGeometry(0.03, 0.045, 0.34),
+    windowBeaconMat,
+  );
+  windowBeacon.position.set(0.09, 0.54, 0);
+
+  ventanillaGroup.add(windowFrame, windowSill, windowPane, windowBeacon);
+  scene.add(ventanillaGroup);
+
+  // Lado derecho amueblado: cartel de guardia, estante CC0 (Shelf_01), carpetas y rack TI
+  const posterTex = registerTexture(createPrivacyPosterTexture());
+  const posterFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(0.04, 0.84, 0.64),
+    trimMat,
+  );
+  posterFrame.position.set(1.68, 1.66, 0.42);
+  const posterFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.58, 0.78),
+    new THREE.MeshStandardMaterial({ map: posterTex, roughness: 0.88 }),
+  );
+  posterFace.rotation.y = -Math.PI / 2;
+  posterFace.position.set(1.658, 1.66, 0.42);
+  scene.add(posterFrame, posterFace);
+
+  // Estante respaldo procedimental mientras carga Poly Haven `Shelf_01`
+  const shelfPlaceholder = new THREE.Group();
+  const shelfWoodMat = new THREE.MeshStandardMaterial({
+    color: "#7c5230",
+    roughness: 0.76,
+  });
+  const shelfBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.36, 1.48, 0.86),
+    shelfWoodMat,
+  );
+  shelfBody.position.y = 0.74;
+  shelfPlaceholder.add(shelfBody);
+  shelfPlaceholder.position.set(1.48, 0, -0.32);
+  scene.add(shelfPlaceholder);
+
+  // Carpetas y cajas de archivo sobre el estante derecho
+  const binderColors = ["#F59E0B", "#06B6D4", "#EA580C", "#334155", "#FEF3C7"];
+  binderColors.forEach((hex, idx) => {
+    const binder = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.28, 0.075),
+      new THREE.MeshStandardMaterial({ color: hex, roughness: 0.7 }),
+    );
+    binder.position.set(1.46, 1.18, -0.58 + idx * 0.11);
+    scene.add(binder);
+  });
+
+  // Gabinete / torre de respaldo TI en la esquina derecha-frontal con LEDs de estado
+  const rackGroup = new THREE.Group();
+  const rackBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.92, 0.56),
+    new THREE.MeshStandardMaterial({
+      color: "#1E293B",
+      roughness: 0.5,
+      metalness: 0.35,
+    }),
+  );
+  rackBody.position.y = 0.46;
+  const rackFrontPanel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.02, 0.82, 0.48),
+    new THREE.MeshStandardMaterial({ color: "#0F172A", roughness: 0.6 }),
+  );
+  rackFrontPanel.position.set(-0.232, 0.46, 0);
+  const rackLedCyan = new THREE.Mesh(
+    new THREE.BoxGeometry(0.025, 0.025, 0.12),
+    new THREE.MeshStandardMaterial({
+      color: "#06B6D4",
+      emissive: new THREE.Color("#06B6D4"),
+      emissiveIntensity: 1.9,
+    }),
+  );
+  rackLedCyan.position.set(-0.242, 0.74, -0.1);
+  const rackLedAmber = new THREE.Mesh(
+    new THREE.BoxGeometry(0.025, 0.025, 0.08),
+    new THREE.MeshStandardMaterial({
+      color: "#F59E0B",
+      emissive: new THREE.Color("#F59E0B"),
+      emissiveIntensity: 1.6,
+    }),
+  );
+  rackLedAmber.position.set(-0.242, 0.66, -0.12);
+  rackGroup.add(rackBody, rackFrontPanel, rackLedCyan, rackLedAmber);
+  rackGroup.position.set(1.42, 0, 0.66);
+  scene.add(rackGroup);
+
+  // Luz cálida suave en el rincón derecho para que nunca se sienta vacío ni oscuro
+  const rightCornerFill = new THREE.PointLight("#FDE68A", 0.95, 4.2, 1.4);
+  rightCornerFill.position.set(1.05, 2.05, 0.3);
+  scene.add(rightCornerFill);
 
   // Tablero de avisos en pared trasera
   const bulletinTex = registerTexture(
@@ -797,8 +1019,9 @@ export function mountInspectionRoom(
   const dossierMeta: InteractableMetadata = {
     id: "expediente-fisico",
     noun: "Expediente",
-    verb: "Abrir",
+    verb: "Consultar",
     keyHint: "Clic",
+    kind: "dossier",
     isEvidence: false,
     focusOffset: new THREE.Vector3(0, 0.08, 0),
   };
@@ -912,6 +1135,56 @@ export function mountInspectionRoom(
   mugGroup.position.set(0.56, 0.762, -0.2);
   scene.add(mugGroup);
 
+  // Intercomunicador interactuable de escritorio (para atender llamadas entrantes en 2D)
+  const intercomMeta: InteractableMetadata = {
+    id: "intercom",
+    noun: "Intercom",
+    verb: "Contestar",
+    keyHint: "Clic",
+    kind: "intercom",
+    isEvidence: false,
+    focusOffset: new THREE.Vector3(0, 0.14, 0),
+  };
+  const intercomGroup = new THREE.Group();
+  intercomGroup.position.set(0.84, 0.762, 0.26);
+  intercomGroup.rotation.y = -0.52;
+  intercomGroup.userData.interactable = intercomMeta;
+
+  const intercomBodyMat = new THREE.MeshStandardMaterial({
+    color: "#1E293B",
+    emissive: new THREE.Color("#06B6D4"),
+    emissiveIntensity: 0.06,
+    roughness: 0.45,
+    metalness: 0.32,
+  });
+  const intercomBase = new THREE.Mesh(
+    new THREE.BoxGeometry(0.22, 0.08, 0.16),
+    intercomBodyMat,
+  );
+  intercomBase.position.y = 0.04;
+  const intercomSpeaker = new THREE.Mesh(
+    new THREE.BoxGeometry(0.11, 0.015, 0.09),
+    new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.8 }),
+  );
+  intercomSpeaker.position.set(-0.035, 0.084, 0);
+  const intercomLedMat = new THREE.MeshStandardMaterial({
+    color: "#06B6D4",
+    emissive: new THREE.Color("#06B6D4"),
+    emissiveIntensity: 1.5,
+  });
+  const intercomLed = new THREE.Mesh(
+    new THREE.SphereGeometry(0.014, 12, 10),
+    intercomLedMat,
+  );
+  intercomLed.position.set(0.065, 0.086, 0.03);
+  const intercomBtn = new THREE.Mesh(
+    new THREE.BoxGeometry(0.045, 0.016, 0.035),
+    new THREE.MeshStandardMaterial({ color: "#F59E0B", roughness: 0.4 }),
+  );
+  intercomBtn.position.set(0.065, 0.085, -0.03);
+  intercomGroup.add(intercomBase, intercomSpeaker, intercomLed, intercomBtn);
+  scene.add(intercomGroup);
+
   // Monitor interactivo principal (Terminal de guardia)
   const primaryEvidence = options.inspectionPoints[0] ?? {
     id: "captura-terminal",
@@ -922,6 +1195,7 @@ export function mountInspectionRoom(
     noun: "Terminal",
     verb: "Revisar",
     keyHint: "Espacio",
+    kind: "evidence",
     isEvidence: true,
     focusOffset: new THREE.Vector3(0, 0.36, 0.03),
   };
@@ -1038,6 +1312,23 @@ export function mountInspectionRoom(
     },
   );
 
+  gltfLoader.load(
+    "/models/shelf/Shelf_01_1k.gltf",
+    (gltf) => {
+      if (disposed) return;
+      const shelf = gltf.scene;
+      shelf.position.set(1.48, 0, -0.32);
+      shelf.rotation.y = -Math.PI / 2;
+      shelf.scale.setScalar(1.02);
+      scene.remove(shelfPlaceholder);
+      scene.add(shelf);
+    },
+    undefined,
+    () => {
+      // Mantiene el estante procedimental si falla la carga.
+    },
+  );
+
   const refreshTerminalVisuals = (): void => {
     drawTerminalScreen(terminalCanvas, terminalContent, terminalState);
     terminalTexture.needsUpdate = true;
@@ -1055,8 +1346,12 @@ export function mountInspectionRoom(
 
   const terminalZoomPosition = new THREE.Vector3(0.035, 1.085, 0.49);
   const dossierZoomPosition = new THREE.Vector3(-0.36, 1.18, 0.62);
+  const ventanillaZoomPosition = new THREE.Vector3(-0.62, 1.38, 0.34);
+  const intercomZoomPosition = new THREE.Vector3(0.48, 1.08, 0.72);
 
+  let attentionTarget: AttentionTarget = options.initialAttention ?? null;
   let lastFocusedId: string | null = null;
+  let pulseClock = 0;
 
   const cameraController: CameraController = createCameraController({
     canvas,
@@ -1075,8 +1370,23 @@ export function mountInspectionRoom(
         yaw: 0.32,
         pitch: -0.28,
       },
+      [ventanillaMeta.id]: {
+        position: ventanillaZoomPosition,
+        yaw: 0.96,
+        pitch: 0.04,
+      },
+      [intercomMeta.id]: {
+        position: intercomZoomPosition,
+        yaw: -0.58,
+        pitch: -0.22,
+      },
     },
-    interactables: [terminalGroup, dossierGroup],
+    interactables: [
+      terminalGroup,
+      dossierGroup,
+      ventanillaGroup,
+      intercomGroup,
+    ],
     onUserGesture: () => {
       soundCue.unlock();
     },
@@ -1084,12 +1394,16 @@ export function mountInspectionRoom(
       const nextId = target?.id ?? null;
       const terminalHovered = nextId === primaryEvidence.id;
       const dossierHovered = nextId === dossierMeta.id;
+      const ventanillaHovered = nextId === ventanillaMeta.id;
+      const intercomHovered = nextId === intercomMeta.id;
 
       if (terminalState.hovered !== terminalHovered) {
         terminalState.hovered = terminalHovered;
         refreshTerminalVisuals();
       }
-      folderRimMat.emissiveIntensity = dossierHovered ? 0.32 : 0.04;
+      folderRimMat.emissiveIntensity = dossierHovered ? 0.34 : 0.04;
+      windowFrameMat.emissiveIntensity = ventanillaHovered ? 0.42 : 0.08;
+      intercomBodyMat.emissiveIntensity = intercomHovered ? 0.42 : 0.06;
 
       if (nextId && nextId !== lastFocusedId) {
         soundCue.play("tooltip");
@@ -1098,11 +1412,17 @@ export function mountInspectionRoom(
       options.onFocusChange?.(target);
     },
     onSelect: (meta) => {
-      if (meta.isEvidence) {
+      if (meta.kind === "evidence") {
         terminalState.inspected = true;
         refreshTerminalVisuals();
         soundCue.play("evidence");
         options.onSelect(meta.id);
+      } else if (meta.kind === "ventanilla") {
+        soundCue.play("dialogue");
+        options.onAttendVentanilla?.();
+      } else if (meta.kind === "intercom") {
+        soundCue.play("ring");
+        options.onAttendIntercom?.();
       } else {
         soundCue.play("dossier");
         options.onInspectDossier?.();
@@ -1137,6 +1457,24 @@ export function mountInspectionRoom(
     if (disposed) return;
     const deltaSeconds = (now - lastTimestamp) / 1000;
     lastTimestamp = now;
+    pulseClock += Math.min(Math.max(deltaSeconds, 0), 0.1);
+    const pulse = 0.5 + 0.5 * Math.sin(pulseClock * 4.2);
+
+    // Pulso diegético suave en el objeto que requiere atención actual
+    windowBeaconMat.emissiveIntensity =
+      attentionTarget === "ventanilla" ? 0.9 + pulse * 1.9 : 0.22;
+    intercomLedMat.emissive.set(
+      attentionTarget === "intercom" ? "#F97316" : "#06B6D4",
+    );
+    intercomLedMat.emissiveIntensity =
+      attentionTarget === "intercom" ? 0.9 + pulse * 2.2 : 0.7;
+    if (
+      attentionTarget === "terminal" &&
+      !terminalState.hovered &&
+      !terminalState.inspected
+    ) {
+      bezelMat.emissiveIntensity = 0.16 + pulse * 0.24;
+    }
 
     cameraController.update(deltaSeconds);
     renderer.render(scene, camera);
@@ -1188,6 +1526,24 @@ export function mountInspectionRoom(
       cameraController.zoomToTarget(dossierMeta.id);
       soundCue.play("dossier");
       options.onInspectDossier?.();
+    },
+    focusVentanilla: () => {
+      soundCue.unlock();
+      cameraController.zoomToTarget(ventanillaMeta.id);
+      soundCue.play("dialogue");
+      options.onAttendVentanilla?.();
+    },
+    focusIntercom: () => {
+      soundCue.unlock();
+      cameraController.zoomToTarget(intercomMeta.id);
+      soundCue.play("ring");
+      options.onAttendIntercom?.();
+    },
+    setAttentionTarget: (target: AttentionTarget) => {
+      attentionTarget = target;
+      if (target !== "terminal") {
+        refreshTerminalVisuals();
+      }
     },
     setActive: (active: boolean) => {
       cameraController.setActive(active);
