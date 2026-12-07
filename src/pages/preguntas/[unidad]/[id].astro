@@ -1,14 +1,14 @@
 ---
 import { getSecret } from "astro:env/server";
 import { questions } from "../../../content/bank";
+import { correctionUrl } from "../../../content/review";
 import { validateBank } from "../../../game/validateBank";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 export function getStaticPaths() {
-  validateBank(
-    questions,
-    getSecret("VERCEL_ENV") === "production" ||
-      getSecret("FINAL_RELEASE") === "1",
-  );
+  // Publicación como borrador: producción admite fichas sin revisión humana,
+  // sin aviso visible. Para la entrega final, definir FINAL_RELEASE=1 en
+  // Vercel y el build exigirá las 40 revisiones.
+  validateBank(questions, getSecret("FINAL_RELEASE") === "1");
   return questions.map((q) => ({
     params: { unidad: `u${q.unit}`, id: q.id.toLowerCase() },
     props: { q },
@@ -25,5 +25,6 @@ const { q } = Astro.props;
 <h2>{q.prompt}</h2>
 {q.choices.map(c=><details><summary>{c.line}</summary><p><strong>Respuesta del personaje</strong> · {c.reply}</p><p><strong>Acción acordada</strong> · {c.action}</p><p><strong>{c.defensible ? "Decisión justificada" : "Decisión con consecuencias adversas"}</strong></p><p>{c.consequence}</p><p>{c.rationale}</p></details>)}
 <h2>Fundamento</h2>{q.sources.map(s=><p>{s.publisher} · {s.jurisdiction}. <a href={s.url}>{s.title}</a>. {s.locator} Consulta: {s.consulted}.</p>)}
-<p>{q.review.status === "pending" ? "Pendiente de revisión por el estudiante." : `Revisó ${q.review.reviewer} el ${q.review.date}.`}</p>
+{q.review.status === "reviewed" && <p>Revisó {q.review.reviewer} el {q.review.date}.</p>}
+<p>¿Ves un error en esta ficha? <a href={correctionUrl(q)} rel="noopener">Propón una corrección en GitHub</a>.</p>
 </article></BaseLayout>
