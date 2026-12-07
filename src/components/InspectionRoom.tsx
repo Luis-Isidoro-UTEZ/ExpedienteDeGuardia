@@ -216,6 +216,9 @@ export default function InspectionRoom({
         callbacksRef.current.onRegisterLock?.(() =>
           instance.requestPointerLock(),
         );
+        if (activeRef.current) {
+          instance.requestPointerLock();
+        }
         setReady(true);
       })
       .catch(() => fail());
@@ -284,9 +287,24 @@ export default function InspectionRoom({
 
   useEffect(() => {
     if (!active || paused || !sceneLoaded) return;
-    if (textMode || failed) fallback.current?.focus();
-    else if (ready) canvas.current?.focus();
-  }, [active, paused, sceneLoaded, ready, failed, textMode]);
+    if (textMode || failed) {
+      fallback.current?.focus();
+    } else if (ready) {
+      canvas.current?.focus();
+      if (!found && !dossierPeek) {
+        controller.current?.requestPointerLock();
+      }
+    }
+  }, [
+    active,
+    paused,
+    sceneLoaded,
+    ready,
+    failed,
+    textMode,
+    found,
+    dossierPeek,
+  ]);
 
   useEffect(() => {
     if (!active) {
@@ -311,16 +329,14 @@ export default function InspectionRoom({
   const isAmberTarget =
     focused && (focused.kind === "ventanilla" || focused.kind === "dossier");
 
-  const showLockPrompt = showReticle && !pointerLocked;
-
   return (
     <>
       <canvas
-        class={`room-canvas ${showReticle && pointerLocked ? "is-fps-active" : ""}`}
+        class={`room-canvas ${showReticle ? "is-fps-active" : ""}`}
         ref={canvas}
         tabIndex={showExplorationLayer && !paused && ready ? 0 : -1}
         aria-hidden={!active || failed}
-        aria-label="Sala de guardia en 3D. Haz clic para bloquear el ratón al centro y mirar la ventanilla, la terminal o el intercomunicador; pulsa Escape para pausar y liberar el puntero."
+        aria-label="Sala de guardia en 3D. Mueve el ratón para mirar la ventanilla, la terminal o el intercomunicador; pulsa Escape para pausar."
         onPointerDown={() => onUserGesture?.()}
       />
 
@@ -421,25 +437,8 @@ export default function InspectionRoom({
             </aside>
           )}
 
-          {/* Invitación clara de un clic para activar Pointer Lock real en 3D */}
-          {showLockPrompt && (
-            <button
-              type="button"
-              class="fps-lock-prompt"
-              onClick={() => {
-                onUserGesture?.();
-                controller.current?.requestPointerLock();
-              }}
-            >
-              <span class="fps-lock-icon" aria-hidden="true">
-                ◎
-              </span>
-              <span>Clic para fijar el ratón y explorar la sala 3D</span>
-            </button>
-          )}
-
           {/* Retícula central mínima reactiva (Ref. A) */}
-          {showReticle && pointerLocked && (
+          {showReticle && (
             <div
               class={`reticle ${focused ? "is-locked" : ""} ${
                 isAmberTarget ? "is-amber" : ""
@@ -449,7 +448,7 @@ export default function InspectionRoom({
           )}
 
           {/* Tooltip contextual bicolor flotante sobre el objeto enfocado (Ref. B) */}
-          {showReticle && pointerLocked && focused && (
+          {showReticle && focused && (
             <div
               class="inspect-tooltip"
               style={{
@@ -565,8 +564,8 @@ export default function InspectionRoom({
             <div class="room-micro-footer">
               <span class="room-hint-whisper">
                 {pointerLocked
-                  ? "Vista fijada al centro · Clic para interactuar · Esc para pausar"
-                  : "Haz clic en la sala para fijar la vista · Apunta y haz clic para interactuar"}
+                  ? "Mueve el ratón para mirar · Clic para interactuar · Esc para pausar"
+                  : "Clic para mover la cámara · Esc para pausar"}
               </span>
               {metrics && (
                 <span class="dock-metrics">

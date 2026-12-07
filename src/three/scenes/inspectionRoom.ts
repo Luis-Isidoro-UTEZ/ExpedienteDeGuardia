@@ -1481,7 +1481,7 @@ export function mountInspectionRoom(
         soundCue.play("dialogue");
         options.onAttendVentanilla?.();
       } else if (meta.kind === "intercom") {
-        soundCue.play("ring");
+        soundCue.play("intercomAnswer");
         options.onAttendIntercom?.();
       } else {
         soundCue.play("dossier");
@@ -1596,7 +1596,7 @@ export function mountInspectionRoom(
     focusIntercom: () => {
       soundCue.unlock();
       cameraController.zoomToTarget(intercomMeta.id);
-      soundCue.play("ring");
+      soundCue.play("intercomAnswer");
       options.onAttendIntercom?.();
     },
     setAttentionTarget: (target: AttentionTarget) => {

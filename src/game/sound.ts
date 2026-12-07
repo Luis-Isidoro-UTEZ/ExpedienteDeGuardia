@@ -9,7 +9,9 @@ export type SoundEffect =
   | "decisionOk"
   | "decisionWarn"
   | "knock"
+  | "knockInsistent"
   | "ring"
+  | "intercomAnswer"
   | "typeBlip"
   | "pause";
 
@@ -23,6 +25,10 @@ const AUDIO_FILES: Partial<Record<SoundEffect, string>> = {
   dossier: "/audio/dossier-open.ogg",
   decisionOk: "/audio/ui-click.wav",
   decisionWarn: "/audio/terminal-switch.wav",
+  ring: "/audio/intercom-ring.mp3",
+  intercomAnswer: "/audio/intercom-answer.mp3",
+  knock: "/audio/window-knock.mp3",
+  knockInsistent: "/audio/window-knock-insistent.mp3",
 };
 
 export interface GameSoundController {
@@ -48,7 +54,7 @@ export function createGameSound(initialMuted = false): GameSoundController {
   let audioContext: AudioContext | null = null;
   let preloadStarted = false;
   const decoded = new Map<string, AudioBuffer>();
-  const pending = new Set<string>();
+  const inFlight = new Map<string, Promise<AudioBuffer | null>>();
   const lastPlayedAt = new Map<SoundEffect, number>();
 
   const ensureContext = (): AudioContext | null => {
@@ -67,21 +73,32 @@ export function createGameSound(initialMuted = false): GameSoundController {
     return audioContext;
   };
 
-  const loadSample = (url: string, ctx: AudioContext): void => {
-    if (decoded.has(url) || pending.has(url) || disposed) return;
-    pending.add(url);
-    void fetch(url)
+  const loadSample = (
+    url: string,
+    ctx: AudioContext,
+  ): Promise<AudioBuffer | null> => {
+    const cached = decoded.get(url);
+    if (cached) return Promise.resolve(cached);
+    const activePromise = inFlight.get(url);
+    if (activePromise) return activePromise;
+
+    const promise = fetch(url)
       .then((res) => (res.ok ? res.arrayBuffer() : null))
       .then((buf) => (buf && !disposed ? ctx.decodeAudioData(buf) : null))
       .then((audioBuf) => {
-        if (audioBuf && !disposed) decoded.set(url, audioBuf);
+        if (audioBuf && !disposed) {
+          decoded.set(url, audioBuf);
+          return audioBuf;
+        }
+        return null;
       })
-      .catch(() => {
-        // El respaldo sintetizado cubre cualquier fallo de red o códec.
-      })
+      .catch(() => null)
       .finally(() => {
-        pending.delete(url);
+        inFlight.delete(url);
       });
+
+    inFlight.set(url, promise);
+    return promise;
   };
 
   const preloadAll = (ctx: AudioContext): void => {
@@ -89,8 +106,28 @@ export function createGameSound(initialMuted = false): GameSoundController {
     preloadStarted = true;
     const uniqueUrls = new Set(Object.values(AUDIO_FILES).filter(Boolean));
     for (const url of uniqueUrls) {
-      if (url) loadSample(url, ctx);
+      if (url) void loadSample(url, ctx);
     }
+  };
+
+  const startBuffer = (
+    ctx: AudioContext,
+    buffer: AudioBuffer,
+    gainLevel: number,
+    rate: number,
+  ): void => {
+    if (disposed || muted) return;
+    if (ctx.state === "suspended") {
+      void ctx.resume().catch(() => {});
+    }
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    source.playbackRate.setValueAtTime(rate, ctx.currentTime);
+    gain.gain.setValueAtTime(gainLevel, ctx.currentTime);
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    source.start(ctx.currentTime);
   };
 
   const playBuffer = (
@@ -101,18 +138,37 @@ export function createGameSound(initialMuted = false): GameSoundController {
   ): boolean => {
     const buffer = decoded.get(url);
     if (!buffer) {
-      loadSample(url, ctx);
+      void loadSample(url, ctx);
       return false;
     }
-    const source = ctx.createBufferSource();
-    const gain = ctx.createGain();
-    source.buffer = buffer;
-    source.playbackRate.setValueAtTime(rate, ctx.currentTime);
-    gain.gain.setValueAtTime(gainLevel, ctx.currentTime);
-    source.connect(gain);
-    gain.connect(ctx.destination);
-    source.start(ctx.currentTime);
+    startBuffer(ctx, buffer, gainLevel, rate);
     return true;
+  };
+
+  const playSampleOrFallback = (
+    ctx: AudioContext,
+    url: string | undefined,
+    gainLevel: number,
+    rate: number,
+    fallback: () => void,
+  ): void => {
+    if (!url) {
+      fallback();
+      return;
+    }
+    const cached = decoded.get(url);
+    if (cached) {
+      startBuffer(ctx, cached, gainLevel, rate);
+      return;
+    }
+    void loadSample(url, ctx).then((buffer) => {
+      if (disposed || muted) return;
+      if (buffer) {
+        startBuffer(ctx, buffer, gainLevel, rate);
+      } else {
+        fallback();
+      }
+    });
   };
 
   const playTone = (
@@ -148,7 +204,17 @@ export function createGameSound(initialMuted = false): GameSoundController {
 
     const nowMs = performance.now();
     const minInterval =
-      effect === "typeBlip" ? 42 : effect === "hover" ? 65 : 35;
+      effect === "typeBlip"
+        ? 42
+        : effect === "hover"
+          ? 65
+          : effect === "ring" ||
+              effect === "knock" ||
+              effect === "knockInsistent"
+            ? 400
+            : effect === "intercomAnswer"
+              ? 120
+              : 35;
     if (nowMs - (lastPlayedAt.get(effect) ?? 0) < minInterval) return;
     lastPlayedAt.set(effect, nowMs);
 
@@ -230,17 +296,33 @@ export function createGameSound(initialMuted = false): GameSoundController {
         break;
       }
       case "knock": {
-        // Dos golpes cálidos sobre vidrio/madera de la ventanilla.
-        playTone(ctx, jitter(145, 8), 0, 0.075, 0.11, "triangle");
-        playTone(ctx, jitter(192, 10), 0.01, 0.05, 0.05, "sine");
-        playTone(ctx, jitter(150, 8), 0.16, 0.08, 0.1, "triangle");
-        playTone(ctx, jitter(198, 10), 0.17, 0.05, 0.045, "sine");
+        playSampleOrFallback(ctx, sampleUrl, 0.65, 1.0, () => {
+          playTone(ctx, jitter(145, 8), 0, 0.075, 0.11, "triangle");
+          playTone(ctx, jitter(192, 10), 0.01, 0.05, 0.05, "sine");
+          playTone(ctx, jitter(150, 8), 0.16, 0.08, 0.1, "triangle");
+          playTone(ctx, jitter(198, 10), 0.17, 0.05, 0.045, "sine");
+        });
+        break;
+      }
+      case "knockInsistent": {
+        playSampleOrFallback(ctx, sampleUrl, 0.78, 1.0, () => {
+          playTone(ctx, jitter(138, 6), 0, 0.085, 0.15, "triangle");
+          playTone(ctx, jitter(142, 6), 0.14, 0.085, 0.15, "triangle");
+          playTone(ctx, jitter(148, 6), 0.28, 0.095, 0.16, "triangle");
+        });
         break;
       }
       case "ring": {
-        // Timbre breve y suave del intercomunicador de escritorio.
-        playTone(ctx, 740, 0, 0.14, 0.055, "sine");
-        playTone(ctx, 987.77, 0.12, 0.18, 0.05, "sine");
+        playSampleOrFallback(ctx, sampleUrl, 0.55, 1.0, () => {
+          playTone(ctx, 740, 0, 0.14, 0.055, "sine");
+          playTone(ctx, 987.77, 0.12, 0.18, 0.05, "sine");
+        });
+        break;
+      }
+      case "intercomAnswer": {
+        playSampleOrFallback(ctx, sampleUrl, 0.62, 1.0, () => {
+          playTone(ctx, 520, 0, 0.055, 0.07, "triangle");
+        });
         break;
       }
       case "typeBlip": {
@@ -265,7 +347,7 @@ export function createGameSound(initialMuted = false): GameSoundController {
   const dispose = (): void => {
     disposed = true;
     decoded.clear();
-    pending.clear();
+    inFlight.clear();
     if (audioContext) {
       const ctx = audioContext;
       audioContext = null;

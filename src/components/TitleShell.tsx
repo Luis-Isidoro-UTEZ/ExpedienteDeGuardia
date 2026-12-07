@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import type { Dossier } from "../content/campaign";
 import {
   type BackgroundMusicController,
   createBackgroundMusic,
   loadAudioPrefs,
   saveAudioPrefs,
 } from "../game/music";
+import type GameAppType from "./GameApp";
 import LoadingScreen from "./LoadingScreen";
 
 const PRELOAD_GROUPS: { label: string; urls: string[] }[] = [
@@ -52,9 +54,19 @@ const PRELOAD_GROUPS: { label: string; urls: string[] }[] = [
       "/audio/terminal-switch.wav",
       "/audio/dossier-flip.ogg",
       "/audio/dossier-open.ogg",
+      "/audio/intercom-ring.mp3",
+      "/audio/intercom-answer.mp3",
+      "/audio/window-knock.mp3",
+      "/audio/window-knock-insistent.mp3",
     ],
   },
 ];
+
+interface ActiveGameState {
+  Component: typeof GameAppType;
+  dossiers: Dossier[];
+  demo: boolean;
+}
 
 export default function TitleShell() {
   const [percent, setPercent] = useState(6);
@@ -64,21 +76,49 @@ export default function TitleShell() {
   const [musicEnabled, setMusicEnabled] = useState(
     () => loadAudioPrefs().musicEnabled,
   );
+  const [activeGame, setActiveGame] = useState<ActiveGameState | null>(null);
   const musicRef = useRef<BackgroundMusicController | null>(null);
+  const warmBundlesRef = useRef<{
+    GameApp?: typeof GameAppType;
+    campaign?: Dossier[];
+    demoDossier?: Dossier;
+  }>({});
 
-  useEffect(() => {
+  const mountMenuMusic = useCallback(() => {
     const prefs = loadAudioPrefs();
     setMusicEnabled(prefs.musicEnabled);
+    if (musicRef.current) return;
     const music = createBackgroundMusic(prefs.musicEnabled);
     music.setMood("menu");
     if (prefs.musicEnabled) {
       music.start();
     }
     musicRef.current = music;
+  }, []);
+
+  useEffect(() => {
+    if (activeGame) {
+      // Evita doble banda sonora cuando GameApp toma el control en el mismo documento.
+      musicRef.current?.dispose();
+      musicRef.current = null;
+      return;
+    }
+    mountMenuMusic();
     return () => {
-      music.dispose();
+      musicRef.current?.dispose();
       musicRef.current = null;
     };
+  }, [activeGame, mountMenuMusic]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (window.location.pathname === "/") {
+        document.title = "Expediente de guardia";
+        setActiveGame(null);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
   useEffect(() => {
@@ -111,7 +151,6 @@ export default function TitleShell() {
     const startedAt = performance.now();
 
     void (async () => {
-      // Precarga por lotes pequeños para mostrar avance fluido sin saturar el hilo principal.
       const batchSize = 4;
       for (let i = 0; i < allItems.length; i += batchSize) {
         if (cancelled) return;
@@ -122,6 +161,22 @@ export default function TitleShell() {
       if (cancelled) return;
       setLabel("COMPILANDO RECURSOS...");
       setPercent(98);
+
+      // Precalienta módulos del juego durante la carga para transición instantánea con activación de usuario intacta.
+      void Promise.all([
+        import("./GameApp"),
+        import("../content/campaign"),
+        import("../three/scenes/inspectionRoom"),
+      ])
+        .then(([gameMod, campaignMod]) => {
+          if (cancelled) return;
+          warmBundlesRef.current = {
+            GameApp: gameMod.default,
+            campaign: campaignMod.campaign,
+            demoDossier: campaignMod.demoDossier,
+          };
+        })
+        .catch(() => {});
 
       const elapsed = performance.now() - startedAt;
       const minShowMs = 650;
@@ -143,6 +198,51 @@ export default function TitleShell() {
     };
   }, []);
 
+  const launchInPlace = useCallback(
+    async (event: MouseEvent, demoMode: boolean, href: string) => {
+      if (
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        event.button !== 0
+      ) {
+        return;
+      }
+      event.preventDefault();
+
+      // Descarta la música del menú antes de montar GameApp para no duplicar audio.
+      musicRef.current?.dispose();
+      musicRef.current = null;
+
+      window.history.pushState({ mode: demoMode ? "demo" : "jugar" }, "", href);
+      document.title = demoMode
+        ? "Demostración · Expediente de guardia"
+        : "Iniciar turno · Expediente de guardia";
+
+      const cached = warmBundlesRef.current;
+      if (cached.GameApp && cached.campaign && cached.demoDossier) {
+        setActiveGame({
+          Component: cached.GameApp,
+          dossiers: demoMode ? [cached.demoDossier] : cached.campaign,
+          demo: demoMode,
+        });
+        return;
+      }
+
+      const [gameMod, campaignMod] = await Promise.all([
+        import("./GameApp"),
+        import("../content/campaign"),
+      ]);
+      setActiveGame({
+        Component: gameMod.default,
+        dossiers: demoMode ? [campaignMod.demoDossier] : campaignMod.campaign,
+        demo: demoMode,
+      });
+    },
+    [],
+  );
+
   const toggleMusic = useCallback(() => {
     const prefs = loadAudioPrefs();
     const next = !musicEnabled;
@@ -159,6 +259,11 @@ export default function TitleShell() {
       void document.documentElement.requestFullscreen?.().catch(() => {});
     }
   }, []);
+
+  if (activeGame) {
+    const ActiveGame = activeGame.Component;
+    return <ActiveGame dossiers={activeGame.dossiers} demo={activeGame.demo} />;
+  }
 
   return (
     <div class="title-screen">
@@ -209,10 +314,17 @@ export default function TitleShell() {
           contrasta la evidencia y deja por escrito tu dictamen.
         </p>
         <nav aria-label="Menú principal" class="game-menu">
-          <a class="menu-primary" href="/jugar/">
+          <a
+            class="menu-primary"
+            href="/jugar/"
+            onClick={(event) => void launchInPlace(event, false, "/jugar/")}
+          >
             Iniciar turno <span aria-hidden="true">→</span>
           </a>
-          <a href="/demo/">
+          <a
+            href="/demo/"
+            onClick={(event) => void launchInPlace(event, true, "/demo/")}
+          >
             Demostración <span aria-hidden="true">→</span>
           </a>
           <a href="/preguntas/">

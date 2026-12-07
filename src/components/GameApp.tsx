@@ -63,6 +63,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
   const soundRef = useRef<GameSoundController | null>(null);
   const musicRef = useRef<BackgroundMusicController | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const lastLockEscapeAt = useRef(0);
 
   useEffect(() => {
     const prefs = loadAudioPrefs();
@@ -109,6 +110,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      if (Date.now() - lastLockEscapeAt.current < 250) return;
       event.preventDefault();
       unlockAudio();
       setPauseOpen((prev) => {
@@ -193,13 +195,32 @@ export default function GameApp({ dossiers, demo = false }: Props) {
     isArrivalRoom,
   ]);
 
-  // Repetición suave cada 7s mientras espera ser atendido en la llegada a sala 3D
+  // Recordatorios si pasa tiempo ignorando el canal activo:
+  // - Intercom: vuelve a sonar el timbre cada 8 s.
+  // - Ventanilla: tras 8 s sin interactuar con un diálogo de ventanilla, suena el toque insistente (109203).
   useEffect(() => {
     if (!sceneReady || !isArrivalRoom || pauseOpen) return;
-    const reminder = window.setInterval(() => {
-      soundRef.current?.play(activeChannel === "intercom" ? "ring" : "knock");
-    }, 7000);
-    return () => window.clearInterval(reminder);
+    if (activeChannel === "intercom") {
+      const ringReminder = window.setInterval(() => {
+        soundRef.current?.play("ring");
+      }, 8000);
+      return () => window.clearInterval(ringReminder);
+    }
+
+    let insistentLoop: number | null = null;
+    const firstInsistent = window.setTimeout(() => {
+      soundRef.current?.play("knockInsistent");
+      insistentLoop = window.setInterval(() => {
+        soundRef.current?.play("knockInsistent");
+      }, 9500);
+    }, 8000);
+
+    return () => {
+      window.clearTimeout(firstInsistent);
+      if (insistentLoop !== null) {
+        window.clearInterval(insistentLoop);
+      }
+    };
   }, [sceneReady, isArrivalRoom, pauseOpen, activeChannel]);
 
   const stageKey = `${turn.dossierIndex}:${turn.questionIndex}:${turn.stage}:${turn.progress.step}:${showRoom3D}`;
@@ -308,6 +329,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
           }}
           onCloseTextMode={() => setTextMode(false)}
           onOpenPause={() => {
+            lastLockEscapeAt.current = Date.now();
             playSound("pause");
             setPauseOpen(true);
           }}
