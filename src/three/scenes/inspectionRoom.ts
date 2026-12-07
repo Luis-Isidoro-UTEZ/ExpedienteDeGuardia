@@ -73,7 +73,7 @@ export interface InspectionRoomController {
 }
 
 const DEFAULT_TERMINAL_CONTENT: TerminalScreenContent = {
-  header: "CAJA 02 · CORTE DE GUARDIA · FOLIO #4821",
+  header: "CAJA 02 · CORTE DE CAJA · FOLIO #4821",
   subheader: "TURNO VESPERTINO · REVISIÓN DE OPERACIÓN",
   charges: [
     "19:14  CARGO TARJETA **** 3910  $840.00 MXN",
@@ -114,7 +114,7 @@ function createBulletinTexture(
     ctx.fillRect(26, 26, 206, 134);
     ctx.fillStyle = "#0F172A";
     ctx.font = "bold 17px system-ui, sans-serif";
-    ctx.fillText("ROL DE GUARDIA TI", 40, 56);
+    ctx.fillText("SOPORTE TÉCNICO", 40, 56);
     ctx.font = "14px system-ui, sans-serif";
     ctx.fillText("Turno: 14:00 - 22:00", 40, 84);
     ctx.fillText(`Registro actual: ${time}`, 40, 108);
@@ -129,7 +129,7 @@ function createBulletinTexture(
     ctx.fillRect(256, 36, 228, 148);
     ctx.fillStyle = "#0F172A";
     ctx.font = "bold 16px system-ui, sans-serif";
-    ctx.fillText("PROTOCOLO DE GUARDIA", 272, 66);
+    ctx.fillText("MESA DE SOPORTE", 272, 66);
     ctx.font = "14px system-ui, sans-serif";
     ctx.fillText("1. Contrasta el registro", 272, 94);
     ctx.fillText("2. Resguarda datos ajenos", 272, 118);
@@ -149,7 +149,7 @@ function createBulletinTexture(
     ctx.font = "bold 15px ui-monospace, monospace";
     ctx.fillText(dossierCode, 76, 238);
     ctx.font = "14px system-ui, sans-serif";
-    ctx.fillText("Revisar terminal de guardia", 76, 264);
+    ctx.fillText("Revisar la terminal de soporte", 76, 264);
     ctx.fillStyle = "#F59E0B";
     ctx.beginPath();
     ctx.arc(172, 192, 6, 0, Math.PI * 2);
@@ -242,7 +242,7 @@ function createDossierTexture(
 
     ctx.fillStyle = "#1E293B";
     ctx.font = "19px system-ui, sans-serif";
-    ctx.fillText("Tienda Centro · Guardia de TI", 36, 188);
+    ctx.fillText("Tienda Centro · Soporte técnico", 36, 188);
     ctx.fillText("Cotejo de testimonio y evidencia", 36, 220);
     ctx.fillText("Revisa la terminal antes de decidir", 36, 252);
 
@@ -271,7 +271,7 @@ function createReceiptTexture(): THREE.CanvasTexture {
     ctx.fillText("TIENDA CENTRO #02", 24, 42);
     ctx.font = "15px ui-monospace, monospace";
     ctx.fillText("CAJA 02  TURNO VESP.", 24, 76);
-    ctx.fillText("CORTE DE GUARDIA", 24, 102);
+    ctx.fillText("CORTE DE CAJA", 24, 102);
     ctx.fillText("--------------------", 24, 128);
     ctx.fillText("COTEJO DE REGISTROS", 24, 158);
     ctx.fillText("CONSERVAR ORIGINAL", 24, 186);
@@ -357,7 +357,7 @@ function createPrivacyPosterTexture(): THREE.CanvasTexture {
     ctx.fillText("TIENDA CENTRO · TI", 28, 54);
     ctx.fillStyle = "#0F172A";
     ctx.font = "bold 21px system-ui, sans-serif";
-    ctx.fillText("GUÍA RÁPIDA DE GUARDIA", 28, 140);
+    ctx.fillText("GUÍA DEL TURNO", 28, 140);
     ctx.font = "17px system-ui, sans-serif";
     ctx.fillStyle = "#1E293B";
     const lines = [
@@ -376,7 +376,7 @@ function createPrivacyPosterTexture(): THREE.CanvasTexture {
     ctx.fillRect(28, 438, 328, 44);
     ctx.fillStyle = "#0F172A";
     ctx.font = "bold 17px ui-monospace, monospace";
-    ctx.fillText("EXPEDIENTE DE GUARDIA", 58, 466);
+    ctx.fillText("ATENCIÓN AL DILEMA", 58, 466);
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;

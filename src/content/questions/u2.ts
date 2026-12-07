@@ -15,7 +15,7 @@ export const captureQuestion = {
   title: "La captura completa",
   topics: ["Privacidad", "Protección de datos personales", "Control de acceso"],
   facts:
-    "Una tienda mexicana investiga un cobro duplicado. La encargada de guardia tiene autorización para conservar el comprobante en el expediente mientras se aclara el incidente. El equipo de caja solo necesita el folio y los dos cargos para cotejar la operación.",
+    "Una tienda mexicana investiga un cobro duplicado. La analista de soporte técnico tiene autorización para conservar el comprobante en el expediente mientras se aclara el incidente. El equipo de caja solo necesita el folio y los dos cargos para cotejar la operación.",
   leadIn: "¿Qué datos le hacen falta al relevo, Mar?",
   testimony:
     "«Caja cambia de turno en diez minutos. ¿Me pasas la captura para que puedan revisar los cargos?» — Mar, supervisora",
@@ -430,7 +430,7 @@ export const otherUnitTwoQuestions: Question[] = [
   {
     id: "U2-10",
     unit: 2,
-    title: "El visto bueno de guardia",
+    title: "Antes de liberar la versión",
     topics: ["Norma interna", "Revisión de código", "Auditoría de licencias"],
     facts:
       "El módulo corregido está listo para distribución. Una dependencia cambió de versión y el registro de diagnóstico también cambió. La lista de revisión actual solo comprueba que el programa arranque.",

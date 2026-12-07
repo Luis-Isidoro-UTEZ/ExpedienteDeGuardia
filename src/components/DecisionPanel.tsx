@@ -6,6 +6,7 @@ import type { Choice, Question } from "../game/types";
 import { useTypewriter } from "./DialoguePanel";
 
 interface DecisionPanelProps {
+  instantText: boolean;
   speaker: Speaker;
   question: Question;
   selectedChoice?: Choice;
@@ -18,6 +19,7 @@ interface DecisionPanelProps {
 }
 
 export default function DecisionPanel({
+  instantText,
   speaker,
   question,
   selectedChoice,
@@ -36,6 +38,7 @@ export default function DecisionPanel({
 
   const { visibleText, done, finishNow } = useTypewriter(
     selectedChoice?.reply ?? "",
+    instantText,
     onSound,
   );
 

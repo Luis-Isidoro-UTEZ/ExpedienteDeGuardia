@@ -2554,3 +2554,78 @@ button:disabled {
     transition: none;
   }
 }
+
+.shift-opening {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4rem;
+  padding: clamp(1rem, 4vw, 3rem);
+  background:
+    linear-gradient(0deg, #081416 2%, #10202233 80%),
+    var(--shift-scene, url("/art/guardia.webp")) center / cover;
+}
+.shift-nav,
+.shift-card .action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.shift-nav a:any-link {
+  background: #0d1d21ec;
+  padding: 0.6rem 1rem;
+}
+.shift-card {
+  width: min(100%, 50rem);
+  align-self: center;
+  line-height: 1.55;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: #102025f5;
+  border: 1px solid #587269;
+  border-top: 2px solid #edbc77;
+  color: #eae8dc;
+}
+.shift-card h1 {
+  font:
+    500 clamp(1.6rem, 3vw, 2.6rem) / 1.1 Georgia,
+    serif;
+}
+
+.shift-card summary {
+  cursor: pointer;
+  color: #edbc77;
+}
+.shift-settings {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.8rem 0;
+  justify-items: start;
+}
+.shift-card .action-bar {
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+.shift-hint {
+  color: #c2d6ca;
+}
+@media (min-width: 52rem) {
+  .vn-choices-overlay {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.call-portrait {
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+
+.shift-opening[data-scene="intercom"] {
+  --shift-scene: url("/art/bg-intercom.webp");
+}
+.shift-opening[data-scene="ventanilla"] {
+  --shift-scene: url("/art/bg-ventanilla.webp");
+}

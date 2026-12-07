@@ -22,7 +22,6 @@ import {
 import {
   type BackgroundMusicController,
   createBackgroundMusic,
-  loadAudioPrefs,
   saveAudioPrefs,
 } from "../game/music";
 import {
@@ -35,20 +34,37 @@ import DecisionPanel from "./DecisionPanel";
 import DialoguePanel, { VnBackdropStage } from "./DialoguePanel";
 import InspectionRoom, { type RoomMode } from "./InspectionRoom";
 import PauseMenu from "./PauseMenu";
+import ShiftOpening, { type ShiftPreferences } from "./ShiftOpening";
 
 interface Props {
   dossiers: Dossier[];
   demo?: boolean;
 }
 
-export default function GameApp({ dossiers, demo = false }: Props) {
+export default function GameApp(props: Props) {
+  const [preferences, setPreferences] = useState<ShiftPreferences | null>(null);
+  if (!preferences)
+    return (
+      <ShiftOpening
+        demo={Boolean(props.demo)}
+        time={props.dossiers[0].time}
+        onEnter={setPreferences}
+      />
+    );
+  return <ShiftGame {...props} preferences={preferences} />;
+}
+
+function ShiftGame({
+  dossiers,
+  demo = false,
+  preferences,
+}: Props & { preferences: ShiftPreferences }) {
   const [turn, dispatch] = useReducer(
     (state, action: TurnAction) => advanceTurn(dossiers, state, action),
     initialTurn,
   );
-  const initialPrefs = loadAudioPrefs();
-  const [sfxMuted, setSfxMuted] = useState(initialPrefs.sfxMuted);
-  const [musicEnabled, setMusicEnabled] = useState(initialPrefs.musicEnabled);
+  const [sfxMuted, setSfxMuted] = useState(preferences.sfxMuted);
+  const [musicEnabled, setMusicEnabled] = useState(preferences.musicEnabled);
   const [pauseOpen, setPauseOpen] = useState(false);
   const [textMode, setTextMode] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
@@ -67,9 +83,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
   const lastLockEscapeAt = useRef(0);
 
   useEffect(() => {
-    const prefs = loadAudioPrefs();
-    setSfxMuted(prefs.sfxMuted);
-    setMusicEnabled(prefs.musicEnabled);
+    const prefs = preferences;
     soundRef.current = createGameSound(prefs.sfxMuted);
     musicRef.current = createBackgroundMusic(prefs.musicEnabled);
     // Inicia música de forma natural al entrar (o al primer gesto si el navegador la suspende).
@@ -82,7 +96,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
       musicRef.current?.dispose();
       musicRef.current = null;
     };
-  }, []);
+  }, [preferences]);
 
   useEffect(() => {
     soundRef.current?.setMuted(sfxMuted);
@@ -166,7 +180,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
     ? arrivalCueFor(speaker, activeChannel)
     : isInspecting
       ? `Revisa la terminal · ${anchor.evidence?.label ?? "Evidencia"}`
-      : `Sala de guardia · Haz clic en ${
+      : `Sala de soporte · Haz clic en ${
           activeChannel === "intercom" ? "el intercom" : "la ventanilla"
         } para volver con ${speaker.name}`;
 
@@ -412,6 +426,8 @@ export default function GameApp({ dossiers, demo = false }: Props) {
 
             {turn.progress.step === "testimony" && (
               <DialoguePanel
+                onIntercom={activeChannel === "intercom"}
+                instantText={preferences.instantText}
                 speaker={speaker}
                 question={question}
                 opening={turn.questionIndex === 0 ? dossier.opening : undefined}
@@ -431,6 +447,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
             {(turn.progress.step === "decision" ||
               turn.progress.step === "feedback") && (
               <DecisionPanel
+                instantText={preferences.instantText}
                 speaker={speaker}
                 question={question}
                 selectedChoice={selectedChoice}
@@ -467,7 +484,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
             <div class="vn-scene-pill">
               <span class="vn-pill-time">{dossier.time}</span>
               <span class="vn-pill-place">{dossier.title}</span>
-              <span class="vn-pill-progress">Bitácora de guardia</span>
+              <span class="vn-pill-progress">Bitácora del turno</span>
             </div>
             <div class="vn-top-right">
               <output
@@ -543,7 +560,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
                 <div class="panel-stack">
                   <p class="summary-metric">
                     <strong>{countSupported(turn.log)}</strong> de{" "}
-                    {turn.log.length} decisiones justificadas en la guardia.
+                    {turn.log.length} decisiones justificadas durante el turno.
                   </p>
                   <ul class="shift-log">
                     {dossiers.map((item) => {

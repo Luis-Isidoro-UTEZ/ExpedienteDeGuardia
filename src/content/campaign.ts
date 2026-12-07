@@ -128,9 +128,9 @@ const briefs: Omit<Dossier, "questions">[] = [
     time: "19:12",
     entryChannel: "intercom",
     opening:
-      "La primera llamada del turno llega desde el piso de ventas. Mar te pide revisar el historial antes del relevo.",
+      "Mar llama desde el piso de ventas. Tiene el reporte abierto y el historial del chat en otra ventana. Antes de adjuntarlo, quiere saber quién podrá leerlo.",
     handoff:
-      "La bitácora de moderación queda bajo resguardo. Caja 02 llama por un cargo repetido.",
+      "Mar se encarga de dar seguimiento al reporte con Recursos Humanos. Desde la caja 02 llega otro aviso: una misma compra aparece dos veces.",
     evidenceId: "U1-05",
     terminal: {
       header: "BITÁCORA DE MODERACIÓN",
@@ -154,7 +154,7 @@ const briefs: Omit<Dossier, "questions">[] = [
       "Caja conserva su comprobante. Inés advierte que las horas del respaldo y la terminal no coinciden.",
     evidenceId: "U2-05",
     terminal: {
-      header: "CAJA 02 · CORTE DE GUARDIA · FOLIO #4821",
+      header: "CAJA 02 · CORTE DE CAJA · FOLIO #4821",
       subheader: "CAPTURA DE LA TERMINAL",
       charges: [
         "19:14  CARGO TARJETA **** 3910  $840.00 MXN",

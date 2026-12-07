@@ -56,7 +56,7 @@ export default function PauseMenu({
       <div class="pause-card">
         <div class="pause-header">
           <p class="section-kebab">
-            {demo ? "Demostración en pausa" : "Guardia en pausa"}
+            {demo ? "Demostración en pausa" : "Turno en pausa"}
           </p>
           <h2 id="pause-menu-title">Menú de turno</h2>
         </div>

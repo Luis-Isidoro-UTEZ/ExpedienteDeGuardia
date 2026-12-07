@@ -5,6 +5,7 @@ import type { Question } from "../game/types";
 
 export function useTypewriter(
   text: string,
+  instantText: boolean,
   onSound?: (effect: SoundEffect) => void,
 ) {
   const timerRef = useRef<number | undefined>(undefined);
@@ -18,7 +19,7 @@ export function useTypewriter(
     const reduced = window.matchMedia?.(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    if (reduced) {
+    if (instantText || reduced) {
       setShown(text.length);
       return;
     }
@@ -39,7 +40,7 @@ export function useTypewriter(
 
     timerRef.current = timer;
     return () => window.clearInterval(timer);
-  }, [text, onSound]);
+  }, [text, instantText, onSound]);
 
   return {
     visibleText: text.slice(0, shown),
@@ -247,6 +248,8 @@ export function VnBackdropStage({
 }
 
 interface DialoguePanelProps {
+  onIntercom: boolean;
+  instantText: boolean;
   speaker: Speaker;
   question: Question;
   opening?: string;
@@ -257,6 +260,8 @@ interface DialoguePanelProps {
 }
 
 export default function DialoguePanel({
+  onIntercom,
+  instantText,
   speaker,
   question,
   opening,
@@ -270,7 +275,11 @@ export default function DialoguePanel({
     ? question.testimony.split(" — ")[0]
     : question.leadIn;
   const [showContext, setShowContext] = useState(false);
-  const { visibleText, done, finishNow } = useTypewriter(spokenLine, onSound);
+  const { visibleText, done, finishNow } = useTypewriter(
+    spokenLine,
+    instantText,
+    onSound,
+  );
 
   const handleBoxClick = () => {
     if (!done) {
@@ -307,9 +316,18 @@ export default function DialoguePanel({
 
       <div class={`vn-box accent-${speaker.accent}`}>
         <div class="vn-nameplate">
+          {asked && onIntercom && (
+            <img
+              class="call-portrait"
+              src={speaker.portrait}
+              alt=""
+              width="40"
+              height="40"
+            />
+          )}
           <span class="vn-speaker-name">{asked ? speaker.name : "Tú"}</span>
           <span class="vn-speaker-role">
-            {asked ? speaker.role : "Guardia de TI"}
+            {asked ? speaker.role : "Analista de soporte técnico"}
           </span>
         </div>
 

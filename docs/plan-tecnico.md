@@ -1,6 +1,6 @@
-# Expediente de guardia · Plan de ejecución
+# Atención al dilema · Plan de ejecución
 
-**Entrega objetivo: un juego académico público en español, producido en 24 horas por un estudiante con $0 MXN de gasto.** «Expediente de guardia» es el nombre de trabajo. El jugador recibe testimonios contradictorios durante una guardia de TI. La identidad visual toma elementos de una mesa de investigación: fichas de evidencia, hora de recepción, transcripciones y dictámenes. La sala conserva la misma distribución en los cuatro expedientes para que el jugador aprenda rápidamente dónde inspeccionar.
+**Entrega objetivo: un juego académico público en español, producido en 24 horas por un estudiante con $0 MXN de gasto.** «Atención al dilema» es el título del juego. El jugador recibe testimonios contradictorios durante su turno de soporte en Tienda Centro. La identidad visual toma elementos de una mesa de investigación: fichas de evidencia, hora de recepción, transcripciones y dictámenes. La sala conserva la misma distribución en los cuatro expedientes para que el jugador aprenda rápidamente dónde inspeccionar.
 
 ## Experiencia que se va a construir
 

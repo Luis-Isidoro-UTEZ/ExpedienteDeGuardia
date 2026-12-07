@@ -35,7 +35,7 @@ export const unitOneQuestions: Question[] = [
           "Entonces en la hoja del relevo pongo el error y tu extensión. Eso sí se lo puedo enseñar a todos.",
         defensible: true,
         consequence:
-          "El relevo conoce el error y puede pedir seguimiento por el canal de guardia.",
+          "El relevo conoce el error y puede pedir seguimiento por la mesa de soporte.",
         rationale:
           "La costumbre expresa una moral de grupo. Transparencia y cuidado son valores en tensión. Limitar el acceso aplica un principio que puede justificarse ante cualquiera de las personas afectadas.",
       },
@@ -51,7 +51,7 @@ export const unitOneQuestions: Question[] = [
     title: "El indicador en verde",
     topics: ["Ética en TIC", "Responsabilidad profesional"],
     facts:
-      "El tablero de atención mejora cada vez que alguien cierra una denuncia, incluso si el problema continúa. Tu evaluación de guardia depende de ese indicador.",
+      "El tablero de atención mejora cada vez que alguien cierra una denuncia, incluso si el problema continúa. Tu evaluación en soporte depende de ese indicador.",
     leadIn: "¿Cuántas personas ya recibieron ayuda?",
     testimony:
       "«Si te digo cuántas contestamos, te doy el número ahorita. ¿Pero cuántas quedaron resueltas? Eso no lo dice el tablero.» — Mar",
@@ -180,28 +180,28 @@ export const unitOneQuestions: Question[] = [
     title: "El reporte silenciado",
     topics: ["Ciberacoso", "Privacidad", "Procedimiento de denuncia"],
     facts:
-      "Una cajera denuncia burlas reiteradas en el canal del turno. Al relevo solo llegó el último mensaje.",
-    leadIn: "Mar, ¿qué te pidió la cajera cuando te pasó los mensajes?",
+      "Una cajera le mostró a Mar las burlas del chat interno. El relevo solo vio el último mensaje. Mar te comparte un extracto para que compruebes cómo adjuntarlo con acceso restringido al reporte de Recursos Humanos.",
+    leadIn: "Mar, antes de adjuntar el chat, ¿qué le prometiste a la cajera?",
     testimony:
-      "«Que no dijera que fue ella. Si enseño todo el hilo en el chat, van a saber quién me lo mandó.» — Mar",
+      "«Que le diría quién va a leerlo. Me enseñó tres turnos de mensajes. ¿Cómo se los hago llegar a Recursos Humanos sin mandarlos de nuevo al grupo?» — Mar",
     evidence: {
       id: "historial-turno",
       label: "Historial de moderación",
       finding:
         "El mismo apodo aparece en tres turnos. La cajera había pedido expresamente que dejaran de usarlo.",
     },
-    prompt: "¿Qué harás con el historial?",
+    prompt: "¿Cómo ayudarás a Mar a entregar el historial?",
     choices: [
       {
         id: "proteger",
         action:
-          "Resguardar el hilo para la investigación y ofrecer una vía de seguimiento confidencial.",
-        line: "Pásamelo en privado. Yo guardo el hilo y hablo con ella por separado. No tendrá que explicarse delante del turno.",
+          "Ayudar a Mar a adjuntar el hilo al reporte con acceso restringido para Recursos Humanos.",
+        line: "Abre el reporte, Mar. Te ayudo a adjuntar el hilo y comprobamos juntas que solo lo vea el personal autorizado que atenderá la denuncia.",
         reply:
-          "Le voy a decir dónde encontrarte. Hay mensajes de otros turnos que también quiere enseñarte.",
+          "Ya vi quién tiene acceso. Voy a sentarme con ella y enseñarle la lista antes de enviar el reporte.",
         defensible: true,
         consequence:
-          "La cajera puede aportar contexto sin volver a exponerse ante todo el grupo.",
+          "Mar presenta el reporte por la vía restringida. Recursos Humanos puede escuchar a la cajera sin pedirle que se explique ante todo el turno.",
         rationale:
           "La repetición y el impacto importan al valorar el acoso. Restringir la audiencia protege a la persona sin descartar la evidencia.",
       },
@@ -209,7 +209,7 @@ export const unitOneQuestions: Question[] = [
         id: "votar",
         action:
           "Compartir el hilo en el canal para que todo el turno valore si fue una broma.",
-        line: "Quiero oír a quienes estaban ahí. Pon el hilo en el chat y preguntemos si lo entendieron como broma.",
+        line: "Yo volvería a poner el hilo en el chat. Quienes estaban ahí pueden decirte si también lo tomaron como una broma.",
         reply:
           "Ya están reenviando el apodo. La cajera me acaba de pedir que retire su reporte.",
         defensible: false,
@@ -358,7 +358,7 @@ export const unitOneQuestions: Question[] = [
   {
     id: "U1-09",
     unit: 1,
-    title: "La decisión de guardia",
+    title: "Quién responde por el canal",
     topics: ["Modelo de toma de decisiones", "Rendición de cuentas"],
     facts:
       "Cerrar el canal de reportes frenaría las burlas, pero también dejaría al turno nocturno sin su única vía para pedir ayuda.",

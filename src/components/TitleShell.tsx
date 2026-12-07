@@ -70,7 +70,7 @@ interface ActiveGameState {
 
 export default function TitleShell() {
   const [percent, setPercent] = useState(6);
-  const [label, setLabel] = useState("INICIANDO SALA DE GUARDIA...");
+  const [label, setLabel] = useState("ABRIENDO LA SALA DE SOPORTE...");
   const [fading, setFading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [musicEnabled, setMusicEnabled] = useState(
@@ -113,7 +113,7 @@ export default function TitleShell() {
   useEffect(() => {
     const onPopState = () => {
       if (window.location.pathname === "/") {
-        document.title = "Expediente de guardia";
+        document.title = "Atención al dilema";
         setActiveGame(null);
       }
     };
@@ -217,8 +217,8 @@ export default function TitleShell() {
 
       window.history.pushState({ mode: demoMode ? "demo" : "jugar" }, "", href);
       document.title = demoMode
-        ? "Demostración · Expediente de guardia"
-        : "Iniciar turno · Expediente de guardia";
+        ? "Demostración · Atención al dilema"
+        : "Iniciar turno · Atención al dilema";
 
       const cached = warmBundlesRef.current;
       if (cached.GameApp && cached.campaign && cached.demoDossier) {
@@ -302,16 +302,17 @@ export default function TitleShell() {
 
       <div class={`title-content ${loaded ? "is-revealed" : ""}`}>
         <p class="title-eyebrow">
-          Sala de guardia <span aria-hidden="true">◆</span> Turno vespertino
+          Tienda Centro <span aria-hidden="true">◆</span> Turno vespertino
         </p>
         <h1>
-          Expediente
+          Atención
           <br />
-          <em>de guardia</em>
+          <em>al dilema</em>
         </h1>
         <p class="title-premise">
-          Cuatro expedientes. Atiende la ventanilla y el intercomunicador,
-          contrasta la evidencia y deja por escrito tu dictamen.
+          Una cajera pide discreción. Un cobro aparece dos veces. Desde el
+          escritorio de soporte de Tienda Centro, tú decides qué investigar y
+          quién puede ver las pruebas.
         </p>
         <nav aria-label="Menú principal" class="game-menu">
           <a

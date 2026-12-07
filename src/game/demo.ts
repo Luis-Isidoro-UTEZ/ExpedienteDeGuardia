@@ -22,7 +22,7 @@ export const demoMeta: DemoMetadata = {
     role: "Supervisora de tienda",
   },
   terminalScreen: {
-    header: "CAJA 02 · CORTE DE GUARDIA · FOLIO #4821",
+    header: "CAJA 02 · CORTE DE CAJA · FOLIO #4821",
     subheader: "TURNO VESPERTINO · REVISIÓN DE OPERACIÓN",
     charges: [
       "19:14  CARGO TARJETA **** 3910  $840.00 MXN",

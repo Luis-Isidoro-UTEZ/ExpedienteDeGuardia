@@ -34,7 +34,7 @@ Escribe el título, el cuerpo y las notas del commit en español. Conserva las p
 
 ```powershell
 $mensajeCommit = @'
-tada(inicio): Inicializa Expediente de guardia
+tada(inicio): Inicializa Atención al dilema
 
 - Configura la integración de Preact en 'astro.config.mjs'.
 - Agrega el menú inicial en 'src/pages/index.astro'.

@@ -22,7 +22,7 @@ export default function LoadingScreen({
       class={`loading-screen ${fadingOut ? "is-fading" : ""}`}
       role="status"
       aria-live="polite"
-      aria-label={`Cargando Expediente de guardia: ${safePercent}%`}
+      aria-label={`Cargando Atención al dilema: ${safePercent}%`}
     >
       {(onToggleFullscreen || onToggleMusic) && (
         <div class="loading-top-actions">
@@ -53,9 +53,9 @@ export default function LoadingScreen({
       )}
 
       <div class="loading-brand">
-        <p class="loading-eyebrow">expediente de</p>
+        <p class="loading-eyebrow">Atención al</p>
         <p class="loading-title">
-          guardia
+          dilema
           <span class="loading-cursor" aria-hidden="true" />
         </p>
 

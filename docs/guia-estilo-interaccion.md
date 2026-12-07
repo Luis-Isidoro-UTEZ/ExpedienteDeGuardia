@@ -1,4 +1,4 @@
-# Guía de Estilo e Interacción · Expediente de guardia
+# Guía de Estilo e Interacción · Atención al dilema
 
 Referencia editable en Markdown que acompaña a la versión PDF local (`docs/Guía de Estilo e Interacción — Expediente de guardia.pdf`) y documenta las decisiones de dirección de arte, UX/UI híbrida 3D + 2D y diseño sonoro implementadas en la iteración visual de Fase 6.
 
