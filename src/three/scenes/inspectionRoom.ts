@@ -120,7 +120,7 @@ function createBulletinTexture(
     ctx.font = "14px system-ui, sans-serif";
     ctx.fillText("Turno: 14:00 - 22:00", 40, 84);
     ctx.fillText(`Registro actual: ${time}`, 40, 108);
-    ctx.fillText("Tienda Centro · Caja 02", 40, 132);
+    ctx.fillText("La Jacaranda · Caja 02", 40, 132);
     ctx.fillStyle = "#F97316";
     ctx.beginPath();
     ctx.arc(129, 34, 6, 0, Math.PI * 2);
@@ -244,7 +244,7 @@ function createDossierTexture(
 
     ctx.fillStyle = "#1E293B";
     ctx.font = "19px system-ui, sans-serif";
-    ctx.fillText("Tienda Centro · Soporte técnico", 36, 188);
+    ctx.fillText("La Jacaranda · Soporte técnico", 36, 188);
     ctx.fillText("Cotejo de testimonio y evidencia", 36, 220);
     ctx.fillText("Revisa la terminal antes de decidir", 36, 252);
 
@@ -270,7 +270,7 @@ function createReceiptTexture(): THREE.CanvasTexture {
     ctx.fillRect(0, 0, 256, 384);
     ctx.fillStyle = "#0F172A";
     ctx.font = "bold 18px ui-monospace, monospace";
-    ctx.fillText("TIENDA CENTRO #02", 24, 42);
+    ctx.fillText("LA JACARANDA #02", 24, 42);
     ctx.font = "15px ui-monospace, monospace";
     ctx.fillText("CAJA 02  TURNO VESP.", 24, 76);
     ctx.fillText("CORTE DE CAJA", 24, 102);
@@ -356,7 +356,7 @@ function createPrivacyPosterTexture(): THREE.CanvasTexture {
     ctx.fillRect(0, 88, 384, 8);
     ctx.fillStyle = "#F8FAFC";
     ctx.font = "bold 24px system-ui, sans-serif";
-    ctx.fillText("TIENDA CENTRO · TI", 28, 54);
+    ctx.fillText("LA JACARANDA · TI", 28, 54);
     ctx.fillStyle = "#0F172A";
     ctx.font = "bold 21px system-ui, sans-serif";
     ctx.fillText("GUÍA DEL TURNO", 28, 140);

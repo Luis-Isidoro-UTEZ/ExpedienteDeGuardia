@@ -2,6 +2,14 @@
 import GameApp from "../components/GameApp";
 import { campaign } from "../content/campaign";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { compileScript, validateScript } from "../vn/compile";
+
+// El build falla si el guion tiene saltos rotos, ramas inalcanzables o no llega al final.
+const dossiers = campaign;
+validateScript(
+  compileScript(dossiers, false),
+  dossiers.flatMap((d) => d.questions),
+);
 ---
 <BaseLayout title="Iniciar turno · Atención al dilema" immersive>
   <GameApp dossiers={campaign} client:load />

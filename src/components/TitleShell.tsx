@@ -6,8 +6,19 @@ import {
   loadAudioPrefs,
   saveAudioPrefs,
 } from "../game/music";
+import { endings } from "../vn/endings";
+import {
+  deleteSave,
+  latestSave,
+  loadPersistent,
+  loadSaves,
+  type SaveData,
+  type SaveTable,
+} from "../vn/storage";
 import type GameAppType from "./GameApp";
 import LoadingScreen from "./LoadingScreen";
+import { EndingGallery, SaveLoadScreen } from "./vn/Overlays";
+import "../styles/vn.css";
 
 const PRELOAD_GROUPS: { label: string; urls: string[] }[] = [
   {
@@ -38,6 +49,9 @@ const PRELOAD_GROUPS: { label: string; urls: string[] }[] = [
       "/art/bg-ventanilla.webp",
       "/art/bg-puerta.webp",
       "/art/bg-intercom.webp",
+      "/art/bg-exterior.webp",
+      "/art/bg-caja.webp",
+      "/art/bg-personal.webp",
       "/art/mar-neutral.webp",
       "/art/mar-worried.webp",
       "/art/mar-relieved.webp",
@@ -66,6 +80,7 @@ interface ActiveGameState {
   Component: typeof GameAppType;
   dossiers: Dossier[];
   demo: boolean;
+  initialSave: SaveData | null;
 }
 
 export default function TitleShell() {
@@ -78,6 +93,23 @@ export default function TitleShell() {
   );
   const [activeGame, setActiveGame] = useState<ActiveGameState | null>(null);
   const musicRef = useRef<BackgroundMusicController | null>(null);
+  const [overlay, setOverlay] = useState<"load" | "gallery" | null>(null);
+  const [saves, setSaves] = useState<SaveTable>({});
+  const [latest, setLatest] = useState<SaveData | null>(null);
+  const [unlocked, setUnlocked] = useState<string[]>([]);
+  useEffect(() => {
+    setSaves(loadSaves());
+    setLatest(latestSave()?.data ?? null);
+    setUnlocked(loadPersistent().endings);
+  }, []);
+  useEffect(() => {
+    if (!overlay) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOverlay(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [overlay]);
   const warmBundlesRef = useRef<{
     GameApp?: typeof GameAppType;
     campaign?: Dossier[];
@@ -199,17 +231,24 @@ export default function TitleShell() {
   }, []);
 
   const launchInPlace = useCallback(
-    async (event: MouseEvent, demoMode: boolean, href: string) => {
+    async (
+      event: MouseEvent | null,
+      demoMode: boolean,
+      href: string,
+      save: SaveData | null = null,
+    ) => {
       if (
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey ||
-        event.button !== 0
+        event &&
+        (event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          event.button !== 0)
       ) {
         return;
       }
-      event.preventDefault();
+      event?.preventDefault();
+      setOverlay(null);
 
       // Descarta la música del menú antes de montar GameApp para no duplicar audio.
       musicRef.current?.dispose();
@@ -226,6 +265,7 @@ export default function TitleShell() {
           Component: cached.GameApp,
           dossiers: demoMode ? [cached.demoDossier] : cached.campaign,
           demo: demoMode,
+          initialSave: save,
         });
         return;
       }
@@ -238,6 +278,7 @@ export default function TitleShell() {
         Component: gameMod.default,
         dossiers: demoMode ? [campaignMod.demoDossier] : campaignMod.campaign,
         demo: demoMode,
+        initialSave: save,
       });
     },
     [],
@@ -262,7 +303,13 @@ export default function TitleShell() {
 
   if (activeGame) {
     const ActiveGame = activeGame.Component;
-    return <ActiveGame dossiers={activeGame.dossiers} demo={activeGame.demo} />;
+    return (
+      <ActiveGame
+        dossiers={activeGame.dossiers}
+        demo={activeGame.demo}
+        initialSave={activeGame.initialSave}
+      />
+    );
   }
 
   return (
@@ -302,7 +349,8 @@ export default function TitleShell() {
 
       <div class={`title-content ${loaded ? "is-revealed" : ""}`}>
         <p class="title-eyebrow">
-          Tienda Centro <span aria-hidden="true">◆</span> Turno vespertino
+          Mini Súper La Jacaranda <span aria-hidden="true">◆</span> Turno
+          vespertino
         </p>
         <h1>
           Atención
@@ -311,23 +359,54 @@ export default function TitleShell() {
         </h1>
         <p class="title-premise">
           Una cajera pide discreción. Un cobro aparece dos veces. Desde el
-          escritorio de soporte de Tienda Centro, tú decides qué investigar y
-          quién puede ver las pruebas.
+          escritorio de soporte de Mini Súper La Jacaranda, tú decides qué
+          investigar y quién puede ver las pruebas.
         </p>
         <nav aria-label="Menú principal" class="game-menu">
+          {latest && (
+            <a
+              class="menu-primary"
+              href="/jugar/"
+              onClick={(event) =>
+                void launchInPlace(event, false, "/jugar/", latest)
+              }
+            >
+              Continuar
+              <small class="menu-sub">{latest.chapterTitle}</small>
+              <span aria-hidden="true">→</span>
+            </a>
+          )}
           <a
-            class="menu-primary"
+            class={latest ? "" : "menu-primary"}
             href="/jugar/"
             onClick={(event) => void launchInPlace(event, false, "/jugar/")}
           >
-            Iniciar turno <span aria-hidden="true">→</span>
+            Nueva partida <span aria-hidden="true">→</span>
           </a>
+          <button
+            type="button"
+            disabled={!Object.keys(saves).length}
+            onClick={() => {
+              setSaves(loadSaves());
+              setOverlay("load");
+            }}
+          >
+            Cargar partida <span aria-hidden="true">→</span>
+          </button>
           <a
             href="/demo/"
             onClick={(event) => void launchInPlace(event, true, "/demo/")}
           >
             Demostración <span aria-hidden="true">→</span>
           </a>
+          <button type="button" onClick={() => setOverlay("gallery")}>
+            Finales{" "}
+            <small class="menu-sub">
+              {unlocked.filter((id) => endings.some((e) => e.id === id)).length}
+              /{endings.length}
+            </small>
+            <span aria-hidden="true">→</span>
+          </button>
           <a href="/preguntas/">
             Preguntas por unidad <span aria-hidden="true">→</span>
           </a>
@@ -338,6 +417,28 @@ export default function TitleShell() {
           <a href="/privacidad/">Privacidad y uso</a>
         </nav>
       </div>
+
+      {overlay === "load" && (
+        <SaveLoadScreen
+          mode="load"
+          saves={saves}
+          onLoad={(data) => void launchInPlace(null, false, "/jugar/", data)}
+          onDelete={(slot) => {
+            deleteSave(slot);
+            setSaves(loadSaves());
+            setLatest(latestSave()?.data ?? null);
+          }}
+          onClose={() => setOverlay(null)}
+          onSound={() => {}}
+        />
+      )}
+      {overlay === "gallery" && (
+        <EndingGallery
+          all={endings}
+          unlocked={unlocked}
+          onClose={() => setOverlay(null)}
+        />
+      )}
     </div>
   );
 }

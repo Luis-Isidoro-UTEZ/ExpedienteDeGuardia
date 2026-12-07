@@ -90,7 +90,7 @@ export default function PreferencesModal({
       aria-labelledby={titleId}
     >
       <header class="prefs-head">
-        <p class="prefs-kebab">Atención al dilema · Ajuste inicial</p>
+        <p class="prefs-kebab">Atención al dilema · Ajustes</p>
         <h2 id={titleId} class="prefs-title">
           {heading}
         </h2>
@@ -280,6 +280,44 @@ export default function PreferencesModal({
               }}
               onChange={() => onSound?.("click")}
             />
+          </div>
+          <div class="prefs-row">
+            <span class="prefs-label">Saltar (Ctrl)</span>
+            <fieldset class="prefs-segmented">
+              <legend class="sr-only">Qué texto se salta</legend>
+              <button
+                type="button"
+                class={`prefs-seg-btn ${preferences.skipUnread ? "" : "is-active"}`}
+                aria-pressed={!preferences.skipUnread}
+                onFocus={() =>
+                  setNote(
+                    "Saltar avanza rápido por el texto ya leído y se detiene en lo nuevo, en las decisiones y en las explicaciones.",
+                  )
+                }
+                onClick={() => {
+                  onSound?.("click");
+                  onChange({ ...preferences, skipUnread: false });
+                }}
+              >
+                Solo leído
+              </button>
+              <button
+                type="button"
+                class={`prefs-seg-btn ${preferences.skipUnread ? "is-active" : ""}`}
+                aria-pressed={preferences.skipUnread}
+                onFocus={() =>
+                  setNote(
+                    "Útil para una presentación: Saltar avanza también por texto nuevo, pero siempre se detiene en decisiones y explicaciones.",
+                  )
+                }
+                onClick={() => {
+                  onSound?.("click");
+                  onChange({ ...preferences, skipUnread: true });
+                }}
+              >
+                Todo
+              </button>
+            </fieldset>
           </div>
         </div>
 

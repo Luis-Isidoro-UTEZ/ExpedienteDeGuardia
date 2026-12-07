@@ -270,7 +270,7 @@ button:disabled {
   position: relative;
   isolation: isolate;
   padding: clamp(2rem, 6vw, 6.5rem);
-  background: #162233 url("/art/guardia.webp") 62% center / cover no-repeat;
+  background: #162233 url("/art/bg-exterior.webp") 40% center / cover no-repeat;
 }
 
 .title-screen::before {
@@ -338,8 +338,14 @@ button:disabled {
   gap: 0.55rem;
 }
 
-.game-menu a {
+.game-menu a,
+.game-menu button {
   display: flex;
+  width: 100%;
+  gap: 0.6rem;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   justify-content: space-between;
   align-items: center;
   padding: 0.9rem 1.15rem;
@@ -358,7 +364,9 @@ button:disabled {
 }
 
 .game-menu a:hover,
-.game-menu a:focus-visible {
+.game-menu a:focus-visible,
+.game-menu button:hover:not(:disabled),
+.game-menu button:focus-visible {
   background: var(--cyan-digital);
   border-color: var(--cyan-digital);
   color: var(--navy-deep);
@@ -378,6 +386,26 @@ button:disabled {
   border-color: var(--cream-warm);
   color: var(--navy-deep);
   transform: translateX(4px);
+}
+
+.game-menu button {
+  font-weight: 700;
+}
+
+.game-menu button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.game-menu .menu-sub {
+  margin-left: auto;
+  font: 600 0.72rem / 1.2 var(--font-mono);
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 11rem;
 }
 
 .menu-info {
