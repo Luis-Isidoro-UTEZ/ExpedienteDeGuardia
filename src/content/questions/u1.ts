@@ -10,7 +10,7 @@ export const unitOneQuestions: Question[] = [
       "Al cambiar de turno, caja acostumbra anotar quién reportó cada error. Una empleada pide discreción. El equipo valora tanto la transparencia como el cuidado de las personas.",
     leadIn: "¿Quién necesita hablar con la persona que reportó el error?",
     testimony:
-      "«Ella me pidió que no pusiera su nombre. Si el relevo tiene una duda, ¿a quién le pregunta?» — Mar",
+      "«A quien investigue la falla, nada más. Pero si el relevo tiene una duda y no ve su nombre, ¿a quién le pregunta?» — Mar",
     prompt: "¿Cómo justificas la regla que propondrás?",
     choices: [
       {
@@ -95,7 +95,7 @@ export const unitOneQuestions: Question[] = [
     topics: ["Ética de empleados y usuarios", "Seguridad", "Responsabilidad"],
     facts:
       "Inés necesita revisar un incidente. Está asignada al turno, pero su cuenta aún carece del permiso correspondiente. Mar tiene acceso y sigue disponible.",
-    leadIn: "¿Ya puedes abrir el incidente con tu cuenta?",
+    leadIn: "¿Ya pediste el permiso para tu cuenta?",
     testimony:
       "«Todavía no. Mar tiene la sesión abierta y ya casi cerramos. Si me la presta, acabo en un minuto.» — Inés, soporte",
     prompt: "¿Qué regla de turno aplicarás?",
@@ -180,8 +180,8 @@ export const unitOneQuestions: Question[] = [
     title: "El reporte silenciado",
     topics: ["Ciberacoso", "Privacidad", "Procedimiento de denuncia"],
     facts:
-      "Una cajera le mostró a Mar las burlas del chat interno. El relevo solo vio el último mensaje. Mar te comparte un extracto para que compruebes cómo adjuntarlo con acceso restringido al reporte de Recursos Humanos.",
-    leadIn: "Mar, antes de adjuntar el chat, ¿qué le prometiste a la cajera?",
+      "Lupita, cajera de Caja 02, le mostró a Mar las burlas del chat #caja-turnos. El relevo solo vio el último mensaje. Mar te comparte un extracto para que compruebes cómo adjuntarlo con acceso restringido al reporte de Recursos Humanos.",
+    leadIn: "¿Qué le prometiste a Lupita antes de adjuntar el chat?",
     testimony:
       "«Que le diría quién va a leerlo. Me enseñó tres turnos de mensajes. ¿Cómo se los hago llegar a Recursos Humanos sin mandarlos de nuevo al grupo?» — Mar",
     evidence: {
@@ -318,9 +318,9 @@ export const unitOneQuestions: Question[] = [
     topics: ["Desinformación", "Verificación"],
     facts:
       "Circula un audio que acusa a una cajera de alterar cobros. El archivo carece de fecha y la grabación original sigue sin localizarse.",
-    leadIn: "¿Las tres personas oyeron lo que pasó en caja?",
+    leadIn: "¿Quién te lo mandó? ¿Alguien oyó lo que pasó en caja?",
     testimony:
-      "«Las tres me mandaron el mismo audio. Ninguna sabe de cuándo es. ¿Qué le digo al turno?» — Mar",
+      "«Tres personas, el mismo audio. Ninguna estaba en caja ni sabe de cuándo es. ¿Qué le digo al turno?» — Mar",
     prompt: "¿Qué comunicarás al turno?",
     choices: [
       {
@@ -361,10 +361,10 @@ export const unitOneQuestions: Question[] = [
     title: "Quién responde por el canal",
     topics: ["Modelo de toma de decisiones", "Rendición de cuentas"],
     facts:
-      "Cerrar el canal de reportes frenaría las burlas, pero también dejaría al turno nocturno sin su única vía para pedir ayuda.",
+      "Cerrar el chat #caja-turnos frenaría las burlas, pero también dejaría al turno nocturno sin su única vía para pedir ayuda cuando falla una caja.",
     leadIn: "¿Qué te van a preguntar cuando entregues el canal al relevo?",
     testimony:
-      "«Por qué sigue abierto después de las burlas. Si me preguntan cómo llegamos a esa decisión, ¿qué les enseño?» — Inés",
+      "«Por qué sigue abierto el chat después de las burlas. Si me preguntan cómo lo decidimos, ¿qué les enseño?» — Inés",
     prompt: "¿Qué anotarás en el dictamen?",
     choices: [
       {

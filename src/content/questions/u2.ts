@@ -15,8 +15,8 @@ export const captureQuestion = {
   title: "La captura completa",
   topics: ["Privacidad", "Protección de datos personales", "Control de acceso"],
   facts:
-    "Una tienda mexicana investiga un cobro duplicado. La analista de soporte técnico tiene autorización para conservar el comprobante en el expediente mientras se aclara el incidente. El equipo de caja solo necesita el folio y los dos cargos para cotejar la operación.",
-  leadIn: "¿Qué datos le hacen falta al relevo, Mar?",
+    "Caja 02 cobró dos veces el folio 4821. Como analista de guardia, tienes autorización para conservar el comprobante en el expediente mientras se aclara el incidente. El equipo de caja solo necesita el folio y los dos cargos para cotejar la operación.",
+  leadIn: "¿Qué necesita ver el relevo para cotejar?",
   testimony:
     "«Caja cambia de turno en diez minutos. ¿Me pasas la captura para que puedan revisar los cargos?» — Mar, supervisora",
   evidence: {
@@ -70,10 +70,10 @@ export const otherUnitTwoQuestions: Question[] = [
     title: "La compra municipal",
     topics: ["Derecho a la información", "Máxima publicidad"],
     facts:
-      "La tienda entregó terminales a un municipio. Una vecina quiere conocer el precio pagado con recursos públicos; no pide nombres ni teléfonos de clientes.",
-    leadIn: "¿La vecina pidió datos de clientes o cuánto pagó el municipio?",
+      "La tienda renta y da mantenimiento a las terminales del módulo de cobro del mercado municipal. Doña Chela, locataria del mercado, quiere conocer el precio que pagó el municipio con recursos públicos; no pide nombres ni teléfonos de clientes.",
+    leadIn: "¿Pidió datos de clientes o solo el precio?",
     testimony:
-      "«Quiere saber cuánto costaron las terminales. Nosotros también guardamos el contrato. ¿A quién le pido la versión pública?» — Inés",
+      "«Solo el precio. Nosotros también guardamos el contrato. ¿A quién le pido la versión pública?» — Inés",
     prompt: "¿Qué vía orienta correctamente a la vecina?",
     choices: [
       {
@@ -118,10 +118,10 @@ export const otherUnitTwoQuestions: Question[] = [
       "Régimen jurídico mexicano",
     ],
     facts:
-      "La unidad municipal que compró las terminales consulta al equipo sobre un protocolo: solo entregaría información sobre gastos a quien pruebe un daño personal.",
+      "La tienda mantiene el portal del módulo de cobro del municipio, incluido su formulario de solicitudes de información. La unidad de transparencia pide ajustarlo a su protocolo: solo entregaría información sobre gastos a quien pruebe un daño personal.",
     leadIn: "¿Para qué le piden que explique en qué le perjudicó la compra?",
     testimony:
-      "«Eso dice el formato del municipio. La vecina ni siquiera compró aquí. ¿También puede preguntar cuánto se gastó?» — Mar",
+      "«Eso pide su protocolo. Doña Chela ni siquiera usa el módulo, nomás vende jugos al lado. ¿Aun así puede preguntar cuánto se gastó?» — Mar",
     prompt: "¿Qué cambio sugerirás al protocolo?",
     choices: [
       {
@@ -165,22 +165,22 @@ export const otherUnitTwoQuestions: Question[] = [
     title: "La reseña incómoda",
     topics: ["Libertad de expresión", "Privacidad"],
     facts:
-      "Una clienta publica una reseña sobre el cobro duplicado. Incluye una opinión severa y una imagen con el teléfono de una empleada. Puedes pedir una edición a la autora.",
+      "Rocío, la clienta del folio 4821, publica una reseña sobre el cobro duplicado. Incluye una opinión severa y una foto donde se lee el nombre completo de la cajera en su gafete. Puedes pedir una edición a la autora.",
     leadIn: "¿Qué parte de su reseña le preocupa?",
     testimony:
-      "«Me cobraron dos veces y quiero contarlo. Apenas vi que en la foto sale el teléfono de la muchacha que me atendió.» — Clienta",
+      "«Me cobraron dos veces y quiero contarlo. Pero en la foto que subí se lee el gafete de la muchacha que me atendió, con su nombre completo.» — Clienta",
     prompt: "¿Qué modificación propondrás?",
     choices: [
       {
         id: "editar",
         action:
-          "Pedir que oculte el teléfono y conserve su relato sobre el cobro.",
-        line: "Puede dejar su reseña. Solo le pediría que tape el teléfono antes de volver a subir la imagen.",
+          "Pedir que oculte el gafete y conserve su relato sobre el cobro.",
+        line: "Puede dejar su reseña. Solo le pediría que tape el gafete antes de volver a subir la foto.",
         reply:
-          "Eso sí lo puedo hacer. Quiero que se sepa lo del cobro, no que le llamen a ella.",
+          "Eso sí lo puedo hacer. Quiero que se sepa lo del cobro, no que la busquen a ella.",
         defensible: true,
         consequence:
-          "Otras personas pueden leer la crítica sin acceder al teléfono de la empleada.",
+          "Otras personas pueden leer la crítica sin conocer el nombre completo de la cajera.",
         rationale:
           "La expresión y la difusión de opiniones tienen protección constitucional. Atender la afectación concreta a la vida privada permite preservar la crítica.",
       },
@@ -208,10 +208,10 @@ export const otherUnitTwoQuestions: Question[] = [
     title: "La petición en ventanilla",
     topics: ["Derecho de petición", "Jurisprudencia"],
     facts:
-      "Una vecina presenta por escrito, pacífica y respetuosamente, una petición al municipio para revisar los cobros de un módulo público. Conserva su acuse.",
+      "Doña Chela presentó por escrito, de manera pacífica y respetuosa, una petición al municipio para revisar los cobros del módulo del mercado. Conserva su acuse. Llama a la tienda porque el módulo trae su número de soporte: la tienda mantiene el equipo, pero la petición la resuelve el municipio.",
     leadIn: "¿Qué le entregaron cuando presentó el escrito?",
     testimony:
-      "«Mi copia con un sello. Me la traje para enseñársela. ¿Eso quiere decir que ya aprobaron la revisión?» — Vecina",
+      "«Mi copia, con un sello y la fecha. ¿Eso quiere decir que ya aprobaron la revisión?» — Vecina",
     prompt: "¿Qué expectativa documentarás?",
     choices: [
       {
@@ -231,7 +231,7 @@ export const otherUnitTwoQuestions: Question[] = [
         id: "respuesta",
         action:
           "Explicar que corresponde un acuerdo escrito y su comunicación en breve término.",
-        line: "El sello le sirve para probar que lo recibieron. Guárdelo. El municipio debe darle una respuesta escrita y comunicársela en breve.",
+        line: "El sello prueba que lo recibieron; guárdelo. La revisión la decide el municipio, y le tiene que contestar por escrito en breve. Nosotros solo le damos mantenimiento al equipo.",
         reply:
           "Ya entiendo qué me falta recibir. Voy a guardar la copia con la fecha.",
         defensible: true,
@@ -256,10 +256,10 @@ export const otherUnitTwoQuestions: Question[] = [
       "Integridad y disponibilidad",
     ],
     facts:
-      "La clienta cuyo teléfono quedó en la captura acredita su identidad ante la tienda y muestra que el número en su perfil es incorrecto. Hay un canal habilitado para solicitudes de titulares.",
-    leadIn: "¿Desde cuándo la llaman por esas compras?",
+      "Sofía M., clienta de pedidos a domicilio, acredita su identidad y muestra que el teléfono de su perfil tiene un dígito equivocado; por eso los repartidores no la localizan. Hay un canal habilitado para solicitudes de titulares.",
+    leadIn: "¿Qué número tiene registrado en su perfil?",
     testimony:
-      "«Ya expliqué que son de otra persona. En mi perfil sigue apareciendo mal el número. ¿Esta vez sí lo pueden corregir?» — Clienta",
+      "«Uno con un dígito cambiado. Ya lo había reportado y sigue igual. ¿Esta vez sí lo pueden corregir?» — Sofía",
     prompt: "¿Cómo encauzarás la solicitud?",
     choices: [
       {

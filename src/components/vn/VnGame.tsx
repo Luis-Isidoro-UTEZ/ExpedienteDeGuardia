@@ -819,6 +819,7 @@ export default function VnGame({
               total={command.total}
               unit={command.unit}
               title={command.title}
+              day={command.day}
               time={command.time}
               demo={demo}
               onContinue={advance}

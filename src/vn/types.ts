@@ -13,7 +13,7 @@ import type { Unit } from "../game/types";
  * este guion para que campaña, demo y banco compartan los mismos objetos.
  */
 
-export type CastId = "mar" | "ines" | "clienta" | "vecina";
+export type CastId = "mar" | "ines" | "clienta" | "vecina" | "sofia";
 export type Who = CastId | "narrador" | "tu";
 export type Expression = "neutral" | "worried" | "relieved";
 export type BackgroundId =
@@ -45,6 +45,7 @@ export type Command = Base &
         index: number;
         total: number;
         title: string;
+        day: string;
         time: string;
       }
     | {

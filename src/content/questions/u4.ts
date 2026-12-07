@@ -186,8 +186,8 @@ export const unitFourQuestions: Question[] = [
     title: "La entrega del componente",
     topics: ["Copyleft", "Licencia de software", "Código fuente"],
     facts:
-      "Inés modificó un componente bajo GNU GPLv3. El equipo entregará a otra empresa una copia compilada de esa versión modificada, como programa independiente.",
-    leadIn: "¿Qué versión le va a llegar a la otra empresa?",
+      "Inés modificó un componente bajo GNU GPLv3. El equipo entregará a la tienda de Valencia una copia compilada de esa versión modificada, como programa independiente.",
+    leadIn: "¿Qué versión les va a llegar?",
     testimony:
       "«Nuestro ejecutable, con mis cambios. ¿Con poner GPLv3 en los créditos ya les doy todo lo que necesitan?» — Inés",
     prompt: "¿Qué debe acompañar esa distribución?",

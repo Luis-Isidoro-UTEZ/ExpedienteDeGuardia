@@ -54,6 +54,7 @@ interface ChapterCardProps {
   total: number;
   unit: number;
   title: string;
+  day: string;
   time: string;
   demo: boolean;
   onContinue: () => void;
@@ -73,7 +74,9 @@ export function ChapterCard(props: ChapterCardProps) {
       </p>
       <h2 class="vn-chapter-title">{props.title}</h2>
       <span class="vn-chapter-rule" aria-hidden="true" />
-      <p class="vn-chapter-time">{props.time} horas · La Jacaranda</p>
+      <p class="vn-chapter-time">
+        {props.day} · {props.time} horas · La Jacaranda
+      </p>
       <button
         ref={ref}
         type="button"

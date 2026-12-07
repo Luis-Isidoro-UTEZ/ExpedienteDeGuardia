@@ -469,14 +469,17 @@ function drawLog(ctx: CanvasRenderingContext2D, app: LogApp) {
     ctx.fillText(pane.file, x + 16, y0 + 48);
     ctx.fillStyle = "#30363D";
     ctx.fillRect(x, y0 + 60, paneW, 1);
+    // Con más de cuatro filas se compacta el espaciado para que quepan.
+    const compact = pane.lines.length > 4;
+    const step = compact ? 52 : 62;
     pane.lines.forEach((line, i) => {
-      const ly = y0 + 92 + i * 62;
+      const ly = y0 + (compact ? 88 : 92) + i * step;
       if (line.highlight) {
         ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
-        ctx.fillRect(x + 6, ly - 22, paneW - 12, 52);
+        ctx.fillRect(x + 6, ly - 21, paneW - 12, step - 8);
         ctx.strokeStyle = AMBER;
         ctx.lineWidth = 2;
-        ctx.strokeRect(x + 6, ly - 22, paneW - 12, 52);
+        ctx.strokeRect(x + 6, ly - 21, paneW - 12, step - 8);
         highlightY.push(ly);
       }
       ctx.fillStyle = "#79C0FF";

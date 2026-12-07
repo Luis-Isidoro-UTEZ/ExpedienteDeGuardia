@@ -1,5 +1,5 @@
 import { channelFor, type Dossier, speakerFor } from "../content/campaign";
-import { greetingFor } from "../content/greetings";
+import { openers } from "../content/openers";
 import type { Question } from "../game/types";
 import { castBySpeaker } from "./cast";
 import type { BackgroundId, Command, Script } from "./types";
@@ -24,13 +24,14 @@ function quoteOf(testimony: string): string {
 }
 
 const PROLOGUE_CAMPAIGN: string[] = [
-  "Mini Súper La Jacaranda, 19:00 horas. El piso de ventas se llena con la gente que sale del trabajo.",
-  "Tu puesto es el escritorio de soporte técnico, detrás de la ventanilla de guardia. Cuando algo falla en una caja, en el chat interno o en un sistema, la consulta llega aquí.",
-  "Esta noche cubres el turno vespertino. Tienes cuatro expedientes pendientes. En cada uno hay alguien que espera tu respuesta y alguien a quien podría afectar.",
+  "Mini Súper La Jacaranda, Cuernavaca. Lunes, 19:00 horas. Entra la gente que sale del trabajo y las cuatro cajas tienen fila.",
+  "Detrás de la ventanilla de guardia está el área de sistemas de la tienda: Inés y tú. Entre las dos mantienen Caja Jacaranda, el programa de cobro que la tienda hizo para sí misma.",
+  "La tienda también lo renta. Lo usan el módulo de cobro del mercado municipal y una tienda de productos mexicanos en Valencia, España. Por eso el teléfono de este escritorio viene en sus calcomanías.",
+  "Esta semana te toca la guardia de la tarde. Lo que falle en una caja, en el chat del equipo, en la página de pedidos o en esos sistemas llega aquí, por la ventanilla o por el intercomunicador. Son cuatro turnos y cada uno deja un expediente.",
 ];
 
 const PROLOGUE_DEMO: string[] = [
-  "Mini Súper La Jacaranda, 19:20 horas. Trabajas en el escritorio de soporte técnico, detrás de la ventanilla de guardia.",
+  "Mini Súper La Jacaranda, martes, 19:20 horas. Eres la analista de guardia del área de sistemas, detrás de la ventanilla.",
   "En esta demostración atenderás un solo expediente: un cobro duplicado en Caja 02 y una captura que muestra más de lo necesario.",
 ];
 
@@ -71,6 +72,7 @@ export function compileScript(dossiers: Dossier[], demo = false): Script {
       index: dossierIndex + 1,
       total: dossiers.length,
       title: dossier.title,
+      day: dossier.day,
       time: dossier.time,
     });
     emit(null, { op: "bg", bg: OPENING_BACKGROUND[dossier.unit] });
@@ -169,21 +171,17 @@ function compileQuestion(
       op: "say",
       who: "narrador",
       text: call
-        ? `Descuelgas el intercomunicador. En la pantalla aparece: ${speaker.name}.`
+        ? `Descuelgas el intercomunicador. En la pantalla aparece: ${speaker.name}, ${speaker.role.toLowerCase()}.`
         : speaker.id === "Inés"
-          ? "Abres la puerta del cuarto de TI. Es Inés, con la tableta bajo el brazo."
+          ? "Inés toca el vidrio y entra por la puerta del cuarto de TI, con la tableta bajo el brazo."
           : `Abres la ventanilla. ${speaker.name} se acerca al vidrio.`,
     });
   }
   emit(null, { op: "show", who, expr: "neutral", call });
-  if (stageChanged) {
-    // Quien llama o se acerca habla primero.
-    emit(`${qid}:saludo`, {
-      op: "say",
-      who,
-      text: greetingFor(speaker, channel, qid),
-    });
-  }
+  // Quien llama o se acerca habla primero y plantea el caso.
+  const opener = openers[qid];
+  if (!opener) throw new Error(`Falta la línea de apertura de ${qid}`);
+  emit(`${qid}:saludo`, { op: "say", who, text: opener });
   emit(`${qid}:pregunta`, { op: "say", who: "tu", text: question.leadIn });
   emit(`${qid}:testimonio`, {
     op: "say",

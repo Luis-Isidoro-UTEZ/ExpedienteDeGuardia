@@ -27,7 +27,7 @@ export const cast: Record<CastId, CastMember> = {
   ines: {
     id: "ines",
     name: "Inés",
-    role: "Soporte técnico",
+    role: "Desarrolladora de sistemas",
     color: "#22d3ee",
     portrait: "/art/ines.webp",
     sprites: {
@@ -38,16 +38,23 @@ export const cast: Record<CastId, CastMember> = {
   },
   clienta: {
     id: "clienta",
-    name: "Clienta",
-    role: "Línea 1",
+    name: "Rocío",
+    role: "Línea externa · Clienta del folio 4821",
     color: "#f472b6",
     portrait: "/art/llamada.webp",
   },
   vecina: {
     id: "vecina",
-    name: "Vecina",
-    role: "Línea 2",
+    name: "Doña Chela",
+    role: "Línea externa · Mercado municipal",
     color: "#a3e635",
+    portrait: "/art/llamada.webp",
+  },
+  sofia: {
+    id: "sofia",
+    name: "Sofía",
+    role: "Línea externa · Pedidos a domicilio",
+    color: "#c084fc",
     portrait: "/art/llamada.webp",
   },
 };
@@ -57,6 +64,7 @@ export const castBySpeaker: Record<Speaker["id"], CastId> = {
   Inés: "ines",
   Clienta: "clienta",
   Vecina: "vecina",
+  Sofía: "sofia",
 };
 
 export function nameOf(who: Who): string {

@@ -72,7 +72,7 @@ export const unitThreeQuestions: Question[] = [
       "El folio 4821 muestra dos cargos. Un turno autorizó el reintento al no recibir confirmación de la primera operación. La clienta ya dejó un reclamo.",
     leadIn: "¿Qué vio la cajera antes de intentar el cobro otra vez?",
     testimony:
-      "«La primera vez no apareció la confirmación. Ahora tengo dos cargos con el mismo folio. ¿Escribo fraude?» — Inés",
+      "«Se fue la luz y no apareció la confirmación, así que cobró otra vez. Ahora tengo dos cargos con el mismo folio. ¿Escribo fraude?» — Inés",
     prompt: "¿Cómo clasificarás el primer hallazgo?",
     choices: [
       {
@@ -117,7 +117,7 @@ export const unitThreeQuestions: Question[] = [
     title: "La comisión de devolución",
     topics: ["Estafa", "Engaño", "Patrimonio"],
     facts:
-      "Mientras se aclara el folio, una persona ajena a la tienda promete a la clienta recuperar su dinero si paga una comisión. Ella transfiere el importe; la tienda confirma que nunca designó a ese gestor.",
+      "Mientras se aclara el folio 4821, una persona ajena a la tienda contacta a Rocío por su reseña y le promete recuperar su dinero si paga una comisión. Ella transfiere el importe; la tienda confirma que nunca designó a ese gestor.",
     leadIn: "¿Qué le dijo la persona que le pidió la comisión?",
     testimony:
       "«Me leyó mi folio y me dijo que así recuperaba el dinero. Por eso le transferí. Creí que trabajaba con ustedes.» — Clienta",
@@ -213,7 +213,7 @@ export const unitThreeQuestions: Question[] = [
       id: "respaldo-caja",
       label: "Hora del respaldo",
       finding:
-        "La copia marca las 18:20 y el reloj de caja las 19:20 para el mismo folio. El desfase de una hora cambia qué eventos parecen ausentes.",
+        "La copia marca las 18:14 y el reloj de la caja las 19:14 para el mismo folio. El desfase de una hora cambia qué eventos parecen ausentes.",
     },
     prompt: "¿Qué contraste permite valorar un posible daño?",
     choices: [
@@ -353,10 +353,10 @@ export const unitThreeQuestions: Question[] = [
     title: "Un informe para dos sedes",
     topics: ["Jurisdicción", "Penas", "Prevención internacional"],
     facts:
-      "Para una capacitación, Mar compara dos supuestos independientes: alteración sin permiso de datos en un sistema protegido de competencia federal mexicana, y daño grave no autorizado a datos ajenos con resultado grave en España.",
-    leadIn: "¿Para qué sedes estás preparando el ejercicio?",
+      "Para una capacitación del personal de La Jacaranda y de la tienda de Valencia que usa Caja Jacaranda, Mar compara dos supuestos independientes: alteración sin permiso de datos en un sistema protegido de competencia federal mexicana, y daño grave no autorizado a datos ajenos con resultado grave en España.",
+    leadIn: "¿Es el mismo caso para las dos sedes?",
     testimony:
-      "«México y España. Son dos casos distintos. Me falta llenar la columna de penas, ¿qué les pongo?» — Mar",
+      "«No, son dos casos distintos: uno de aquí y uno de España. Me falta llenar la columna de penas, ¿qué les pongo?» — Mar",
     prompt: "¿Qué comparación corresponde a los tipos básicos descritos?",
     choices: [
       {
@@ -400,17 +400,17 @@ export const unitThreeQuestions: Question[] = [
     title: "El proveedor del filtro",
     topics: ["IA", "Ámbito territorial", "Cumplimiento"],
     facts:
-      "Una tienda privada mexicana evalúa un filtro de reembolsos que procesa perfiles de clientes. Quiere ofrecerlo después a una filial de la UE que usaría allí sus resultados.",
-    leadIn: "¿El piloto empieza aquí o en la filial europea?",
+      "La Jacaranda, empresa privada mexicana, evalúa un filtro de reembolsos que procesa perfiles de clientes. Después quiere ofrecerlo a la tienda de Valencia, España, que usaría allí sus resultados.",
+    leadIn: "¿El piloto empieza aquí o en Valencia?",
     testimony:
-      "«Aquí. Después quieren usar los resultados allá. El vendedor dice que con su sello europeo ya cubrimos los dos.» — Inés",
+      "«Aquí. Después la tienda de Valencia quiere usar los resultados allá. El vendedor dice que con su sello europeo ya cubrimos los dos.» — Inés",
     prompt: "¿Qué debe comprobarse antes del piloto?",
     choices: [
       {
         id: "mapear",
         action:
           "Identificar finalidad y protección de los datos en México, y analizar por separado el uso previsto en la UE y el papel de cada actor.",
-        line: "Primero quiero saber para qué usaremos los perfiles aquí y cómo los cuidaremos. Para la filial revisaré aparte quién usa los resultados y para qué.",
+        line: "Primero quiero saber para qué usaremos los perfiles aquí y cómo los cuidaremos. Para Valencia revisaré aparte quién usa los resultados y para qué.",
         reply:
           "Voy a dibujar los dos recorridos de los datos. Así podemos revisar cada uso con su responsable.",
         defensible: true,
@@ -451,7 +451,7 @@ export const unitThreeQuestions: Question[] = [
       "Responsabilidad",
     ],
     facts:
-      "Mar debe elegir qué corregir antes de abrir caja. Siguen activos los permisos de una persona que dejó el turno, hay copias de las capturas en una carpeta compartida y la impresora no alinea el encabezado.",
+      "Antes de abrir caja hay que elegir qué corregir primero. Siguen activos los permisos de una persona que dejó el turno, hay copias de las capturas en una carpeta compartida y la impresora no alinea el encabezado.",
     leadIn: "¿Qué alcanzamos a comprobar antes de abrir caja?",
     testimony:
       "«Dos cosas. La impresora saca el título chueco, pero también sigue activa una cuenta vieja y hay capturas a la vista. ¿Por dónde empiezo?» — Inés",
