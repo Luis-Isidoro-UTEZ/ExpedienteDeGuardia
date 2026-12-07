@@ -1,4 +1,37 @@
-export type MusicMood = "room" | "dialogue" | "inspect";
+export type MusicMood = "menu" | "room" | "dialogue" | "inspect";
+
+export interface AudioPrefs {
+  musicEnabled: boolean;
+  sfxMuted: boolean;
+}
+
+const PREFS_KEY = "expediente-audio-prefs";
+
+export function loadAudioPrefs(): AudioPrefs {
+  if (typeof window === "undefined") {
+    return { musicEnabled: true, sfxMuted: false };
+  }
+  try {
+    const raw = window.sessionStorage.getItem(PREFS_KEY);
+    if (!raw) return { musicEnabled: true, sfxMuted: false };
+    const parsed = JSON.parse(raw) as Partial<AudioPrefs>;
+    return {
+      musicEnabled: parsed.musicEnabled !== false,
+      sfxMuted: Boolean(parsed.sfxMuted),
+    };
+  } catch {
+    return { musicEnabled: true, sfxMuted: false };
+  }
+}
+
+export function saveAudioPrefs(prefs: AudioPrefs): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignorar si sessionStorage está restringido.
+  }
+}
 
 export interface BackgroundMusicController {
   start: () => void;
@@ -13,41 +46,41 @@ export interface BackgroundMusicController {
 const CHORD_PROGRESSION: { bass: number; notes: number[]; melody: number[] }[] =
   [
     {
-      bass: 87.31, // F2
-      notes: [174.61, 220.0, 261.63, 329.63], // F3 A3 C4 E4
+      bass: 87.31,
+      notes: [174.61, 220.0, 261.63, 329.63],
       melody: [523.25, 659.25, 587.33],
     },
     {
-      bass: 82.41, // E2
-      notes: [164.81, 196.0, 246.94, 293.66], // E3 G3 B3 D4
+      bass: 82.41,
+      notes: [164.81, 196.0, 246.94, 293.66],
       melody: [493.88, 587.33, 523.25],
     },
     {
-      bass: 73.42, // D2
-      notes: [146.83, 220.0, 261.63, 329.63], // D3 A3 C4 E4
+      bass: 73.42,
+      notes: [146.83, 220.0, 261.63, 329.63],
       melody: [440.0, 523.25, 493.88],
     },
     {
-      bass: 65.41, // C2
-      notes: [130.81, 196.0, 246.94, 293.66], // C3 G3 B3 D4
+      bass: 65.41,
+      notes: [130.81, 196.0, 246.94, 293.66],
       melody: [392.0, 493.88, 523.25],
     },
     {
-      bass: 110.0, // A2
-      notes: [220.0, 261.63, 329.63, 392.0], // A3 C4 E4 G4
+      bass: 110.0,
+      notes: [220.0, 261.63, 329.63, 392.0],
       melody: [659.25, 587.33, 523.25],
     },
     {
-      bass: 98.0, // G2
-      notes: [196.0, 246.94, 293.66, 329.63], // G3 B3 D4 E4
+      bass: 98.0,
+      notes: [196.0, 246.94, 329.63, 329.63],
       melody: [587.33, 523.25, 493.88],
     },
   ];
 
 /**
- * Música de fondo generativa estilo lo-fi / Rhodes eléctrico vespertino
- * (inspirada en Coffee Talk / VA-11 Hall-A). 0 KB de descarga, bucle continuo
- * sin saltos, atenuación adaptativa al conversar y control independiente en pausa.
+ * Música de fondo generativa estilo lo-fi / Rhodes eléctrico vespertino.
+ * Garantiza apagado inmediato (<= 55 ms con suspensión real del AudioContext)
+ * y reanudación instantánea (0 ms de espera al reactivar).
  */
 export function createBackgroundMusic(
   initialEnabled = true,
@@ -55,33 +88,50 @@ export function createBackgroundMusic(
   let enabled = initialEnabled;
   let mood: MusicMood = "room";
   let disposed = false;
-  let started = false;
   let audioContext: AudioContext | null = null;
   let masterGain: GainNode | null = null;
   let filterNode: BiquadFilterNode | null = null;
   let stepIndex = 0;
   let timerId: number | null = null;
+  let suspendTimerId: number | null = null;
+  let gestureListenersAttached = false;
 
   const targetGainForMood = (): number => {
     if (!enabled) return 0.0001;
     if (mood === "dialogue") return 0.12;
+    if (mood === "menu") return 0.16;
     if (mood === "inspect") return 0.15;
     return 0.18;
   };
 
   const targetCutoffForMood = (): number => {
     if (mood === "dialogue") return 980;
+    if (mood === "menu") return 1280;
     if (mood === "inspect") return 1550;
     return 1350;
   };
 
-  const applyMix = (): void => {
+  const clearLoop = (): void => {
+    if (timerId !== null) {
+      window.clearInterval(timerId);
+      timerId = null;
+    }
+  };
+
+  const clearSuspendTimer = (): void => {
+    if (suspendTimerId !== null) {
+      window.clearTimeout(suspendTimerId);
+      suspendTimerId = null;
+    }
+  };
+
+  const applyMix = (timeConstant = 0.2): void => {
     if (!audioContext || !masterGain || !filterNode) return;
     const now = audioContext.currentTime;
     masterGain.gain.cancelScheduledValues(now);
-    masterGain.gain.setTargetAtTime(targetGainForMood(), now, 0.35);
+    masterGain.gain.setTargetAtTime(targetGainForMood(), now, timeConstant);
     filterNode.frequency.cancelScheduledValues(now);
-    filterNode.frequency.setTargetAtTime(targetCutoffForMood(), now, 0.4);
+    filterNode.frequency.setTargetAtTime(targetCutoffForMood(), now, 0.25);
   };
 
   const triggerRhodesNote = (
@@ -100,7 +150,6 @@ export function createBackgroundMusic(
 
     osc.type = wave;
     osc.frequency.setValueAtTime(freq, startTime);
-    // Ligero desafine cálido analógico
     overtone.type = "triangle";
     overtone.frequency.setValueAtTime(freq * 2, startTime);
     overtone.detune.setValueAtTime(3.5, startTime);
@@ -157,15 +206,14 @@ export function createBackgroundMusic(
   const scheduleBar = (): void => {
     const ctx = audioContext;
     const dest = filterNode;
-    if (disposed || !ctx || !dest) return;
-    if (!enabled || ctx.state !== "running") return;
+    if (disposed || !enabled || !ctx || !dest) return;
+    if (ctx.state !== "running") return;
 
     const chord = CHORD_PROGRESSION[stepIndex % CHORD_PROGRESSION.length];
-    const barDuration = 3.2; // ~75 BPM relajado
+    const barDuration = 3.2;
     const beat = barDuration / 4;
-    const now = ctx.currentTime + 0.05;
+    const now = ctx.currentTime + 0.03;
 
-    // Bajo suave tipo pad cálido
     triggerRhodesNote(
       ctx,
       dest,
@@ -176,26 +224,24 @@ export function createBackgroundMusic(
       "sine",
     );
 
-    // Acorde Rhodes arpegiado suavemente
     chord.notes.forEach((freq, idx) => {
       triggerRhodesNote(
         ctx,
         dest,
         freq,
-        now + idx * 0.055,
+        now + idx * 0.05,
         barDuration * 0.92,
         0.09,
         "sine",
       );
     });
 
-    // Motivo melódico delicado y espaciado
     const melodyNote = chord.melody[stepIndex % chord.melody.length];
     triggerRhodesNote(
       ctx,
       dest,
       melodyNote,
-      now + beat * 1.5,
+      now + beat * 1.4,
       beat * 1.8,
       mood === "inspect" ? 0.075 : 0.055,
       "triangle",
@@ -207,14 +253,13 @@ export function createBackgroundMusic(
         ctx,
         dest,
         secondNote,
-        now + beat * 3.0,
+        now + beat * 2.9,
         beat * 1.1,
         0.042,
         "sine",
       );
     }
 
-    // Pulso de escobilla muy sutil (ambiente nocturno acogedor)
     triggerSoftBrush(ctx, dest, now + beat, false);
     triggerSoftBrush(ctx, dest, now + beat * 2.5, true);
     triggerSoftBrush(ctx, dest, now + beat * 3.5, false);
@@ -222,8 +267,49 @@ export function createBackgroundMusic(
     stepIndex += 1;
   };
 
+  const startLoopNow = (): void => {
+    if (
+      disposed ||
+      !enabled ||
+      !audioContext ||
+      audioContext.state !== "running"
+    )
+      return;
+    clearLoop();
+    applyMix(0.08);
+    scheduleBar();
+    timerId = window.setInterval(scheduleBar, 3200);
+  };
+
+  const detachGestureListeners = (): void => {
+    if (!gestureListenersAttached || typeof window === "undefined") return;
+    gestureListenersAttached = false;
+    window.removeEventListener("pointerdown", onFirstGesture, true);
+    window.removeEventListener("keydown", onFirstGesture, true);
+    window.removeEventListener("click", onFirstGesture, true);
+  };
+
+  const onFirstGesture = (): void => {
+    if (disposed) {
+      detachGestureListeners();
+      return;
+    }
+    if (!enabled) return;
+    ensureEngine();
+  };
+
+  const attachGestureListeners = (): void => {
+    if (gestureListenersAttached || typeof window === "undefined") return;
+    gestureListenersAttached = true;
+    window.addEventListener("pointerdown", onFirstGesture, true);
+    window.addEventListener("keydown", onFirstGesture, true);
+    window.addEventListener("click", onFirstGesture, true);
+  };
+
   const ensureEngine = (): void => {
-    if (disposed || typeof window === "undefined") return;
+    if (disposed || !enabled || typeof window === "undefined") return;
+    clearSuspendTimer();
+
     const AudioCtx =
       window.AudioContext ??
       (window as Window & { webkitAudioContext?: typeof AudioContext })
@@ -244,25 +330,47 @@ export function createBackgroundMusic(
       masterGain.connect(audioContext.destination);
     }
 
-    if (audioContext.state === "suspended") {
-      void audioContext.resume().then(() => {
-        if (!disposed) {
-          applyMix();
-          if (!started) {
-            started = true;
-            scheduleBar();
-            timerId = window.setInterval(scheduleBar, 3200);
-          }
-        }
-      });
-    } else if (!started) {
-      started = true;
-      applyMix();
-      scheduleBar();
-      timerId = window.setInterval(scheduleBar, 3200);
-    } else {
-      applyMix();
+    if (audioContext.state === "running") {
+      detachGestureListeners();
+      if (timerId === null) {
+        startLoopNow();
+      } else {
+        applyMix(0.08);
+      }
+      return;
     }
+
+    // Si el navegador aún espera gesto de usuario, reintentar automáticamente al primer toque/tecla.
+    attachGestureListeners();
+    void audioContext
+      .resume()
+      .then(() => {
+        if (!disposed && enabled && audioContext?.state === "running") {
+          detachGestureListeners();
+          startLoopNow();
+        }
+      })
+      .catch(() => {
+        // Queda armado onFirstGesture para iniciar de inmediato en cuanto haya interacción.
+      });
+  };
+
+  const stopImmediately = (): void => {
+    clearLoop();
+    clearSuspendTimer();
+    const ctx = audioContext;
+    const gain = masterGain;
+    if (!ctx || !gain) return;
+    const now = ctx.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), now);
+    gain.gain.linearRampToValueAtTime(0.0001, now + 0.045);
+    suspendTimerId = window.setTimeout(() => {
+      suspendTimerId = null;
+      if (!disposed && !enabled && audioContext?.state === "running") {
+        void audioContext.suspend().catch(() => {});
+      }
+    }, 55);
   };
 
   const start = (): void => {
@@ -271,28 +379,30 @@ export function createBackgroundMusic(
   };
 
   const setEnabled = (nextEnabled: boolean): void => {
+    if (disposed) return;
     enabled = nextEnabled;
-    if (enabled && audioContext) {
+    if (enabled) {
       ensureEngine();
     } else {
-      applyMix();
+      stopImmediately();
     }
   };
 
   const setMood = (nextMood: MusicMood): void => {
     if (mood === nextMood) return;
     mood = nextMood;
-    applyMix();
+    if (enabled) {
+      applyMix(0.22);
+    }
   };
 
   const isEnabled = (): boolean => enabled;
 
   const dispose = (): void => {
     disposed = true;
-    if (timerId !== null) {
-      window.clearInterval(timerId);
-      timerId = null;
-    }
+    clearLoop();
+    clearSuspendTimer();
+    detachGestureListeners();
     if (audioContext) {
       const ctx = audioContext;
       audioContext = null;

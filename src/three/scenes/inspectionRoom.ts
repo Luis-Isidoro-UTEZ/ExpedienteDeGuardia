@@ -48,6 +48,10 @@ export interface MountInspectionRoomOptions {
   onAttendIntercom?: () => void;
   onFocusChange?: (target: FocusedTarget | null) => void;
   onMetrics?: (metrics: SceneMetrics) => void;
+  onLoadProgress?: (percent: number, label: string) => void;
+  onReady?: () => void;
+  onPointerLockChange?: (locked: boolean) => void;
+  onPointerLockEscape?: () => void;
 }
 
 export interface InspectionRoomController {
@@ -59,6 +63,8 @@ export interface InspectionRoomController {
   focusIntercom: () => void;
   setAttentionTarget: (target: AttentionTarget) => void;
   setActive: (active: boolean) => void;
+  requestPointerLock: () => void;
+  exitPointerLock: () => void;
   setMuted: (muted: boolean) => void;
   isMuted: () => boolean;
   dispose: () => void;
@@ -524,7 +530,19 @@ export function mountInspectionRoom(
     return tex;
   };
 
-  const textureLoader = new THREE.TextureLoader();
+  let disposed = false;
+  let readyNotified = false;
+  const loadingManager = new THREE.LoadingManager();
+  loadingManager.onProgress = (_url, loaded, total) => {
+    if (disposed || readyNotified) return;
+    const ratio = total > 0 ? loaded / total : 0.5;
+    const pct = Math.min(88, Math.max(12, Math.round(ratio * 88)));
+    const label =
+      pct < 45 ? "CARGANDO TEXTURAS PBR..." : "CARGANDO MODELOS 3D...";
+    options.onLoadProgress?.(pct, label);
+  };
+
+  const textureLoader = new THREE.TextureLoader(loadingManager);
   const loadPbrTexture = (
     url: string,
     repeatX: number,
@@ -769,22 +787,22 @@ export function mountInspectionRoom(
   ventanillaGroup.add(windowFrame, windowSill, windowPane, windowBeacon);
   scene.add(ventanillaGroup);
 
-  // Lado derecho amueblado: cartel de guardia, estante CC0 (Shelf_01), carpetas y rack TI
+  // Lado derecho amueblado: cartel de guardia (separado 23 cm de Shelf_01), estante CC0, carpetas y rack TI
   const posterTex = registerTexture(createPrivacyPosterTexture());
   const posterFrame = new THREE.Mesh(
     new THREE.BoxGeometry(0.04, 0.84, 0.64),
     trimMat,
   );
-  posterFrame.position.set(1.68, 1.66, 0.42);
+  posterFrame.position.set(1.68, 1.66, 0.74);
   const posterFace = new THREE.Mesh(
     new THREE.PlaneGeometry(0.58, 0.78),
     new THREE.MeshStandardMaterial({ map: posterTex, roughness: 0.88 }),
   );
   posterFace.rotation.y = -Math.PI / 2;
-  posterFace.position.set(1.658, 1.66, 0.42);
+  posterFace.position.set(1.658, 1.66, 0.74);
   scene.add(posterFrame, posterFace);
 
-  // Estante respaldo procedimental mientras carga Poly Haven `Shelf_01`
+  // Estante respaldo procedimental (solo se añade si falla la carga de Poly Haven `Shelf_01`)
   const shelfPlaceholder = new THREE.Group();
   const shelfWoodMat = new THREE.MeshStandardMaterial({
     color: "#7c5230",
@@ -797,7 +815,6 @@ export function mountInspectionRoom(
   shelfBody.position.y = 1.04;
   shelfPlaceholder.add(shelfBody);
   shelfPlaceholder.position.set(1.56, 0, -0.32);
-  scene.add(shelfPlaceholder);
 
   // Carpetas de archivo apoyadas con precisión sobre las repisas 4 (y=1.248) y 3 (y=0.961) de Shelf_01
   const binderColors = ["#F59E0B", "#06B6D4", "#EA580C", "#334155", "#FEF3C7"];
@@ -947,7 +964,7 @@ export function mountInspectionRoom(
   deskGroup.add(deskMat);
   scene.add(deskGroup);
 
-  // Silla lateral: modelo 3D CC0 de Poly Haven (`GreenChair_01`), con respaldo procedimental si tarda o falla
+  // Silla lateral: modelo 3D CC0 de Poly Haven (`GreenChair_01`), ubicado en la esquina delantera izquierda libre de la ventanilla
   const chairPlaceholder = new THREE.Group();
   const chairSeatMat = new THREE.MeshStandardMaterial({
     color: "#2b5b52",
@@ -964,9 +981,8 @@ export function mountInspectionRoom(
   );
   chairBack.position.set(0, 0.72, -0.2);
   chairPlaceholder.add(chairSeat, chairBack);
-  chairPlaceholder.position.set(-1.2, 0, -0.22);
-  chairPlaceholder.rotation.y = 0.62;
-  scene.add(chairPlaceholder);
+  chairPlaceholder.position.set(-1.04, 0, 1.22);
+  chairPlaceholder.rotation.y = 2.45;
 
   // Lámpara de escritorio cálida estilo arquitecto (acento dorado #F59E0B)
   const lampGroup = new THREE.Group();
@@ -1281,59 +1297,91 @@ export function mountInspectionRoom(
   );
   scene.add(terminalGroup);
 
-  // Carga asíncrona de los 2 modelos 3D CC0 de Poly Haven (`GreenChair_01` y `clipboard`)
-  let disposed = false;
-  const gltfLoader = new GLTFLoader();
+  // Carga coordinada de los 3 modelos 3D CC0 de Poly Haven antes de levantar la cortina de carga
+  const gltfLoader = new GLTFLoader(loadingManager);
 
-  gltfLoader.load(
-    "/models/chair/GreenChair_01_1k.gltf",
-    (gltf) => {
-      if (disposed) return;
-      const model = gltf.scene;
-      model.position.set(-1.22, 0, -0.18);
-      model.rotation.y = 0.65;
-      model.scale.setScalar(1.05);
-      scene.remove(chairPlaceholder);
-      scene.add(model);
-    },
-    undefined,
-    () => {
-      // Mantiene la silla procedimental si el navegador bloquea la carga.
-    },
-  );
+  const loadModel = (
+    url: string,
+    onLoaded: (root: THREE.Group) => void,
+    onFallback?: () => void,
+  ): Promise<void> =>
+    new Promise((resolve) => {
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          if (!disposed) {
+            onLoaded(gltf.scene);
+          }
+          resolve();
+        },
+        undefined,
+        () => {
+          if (!disposed) {
+            onFallback?.();
+          }
+          resolve();
+        },
+      );
+    });
 
-  gltfLoader.load(
-    "/models/clipboard/clipboard_1k.gltf",
-    (gltf) => {
-      if (disposed) return;
-      const clip = gltf.scene;
+  const modelsReady = Promise.all([
+    loadModel(
+      "/models/chair/GreenChair_01_1k.gltf",
+      (model) => {
+        model.position.set(-1.04, 0, 1.22);
+        model.rotation.y = 2.45;
+        model.scale.setScalar(0.94);
+        scene.add(model);
+      },
+      () => {
+        scene.add(chairPlaceholder);
+      },
+    ),
+    loadModel("/models/clipboard/clipboard_1k.gltf", (clip) => {
       clip.position.set(0.24, 0.024, 0.04);
       clip.rotation.y = -0.28;
       clip.scale.setScalar(0.78);
       dossierGroup.add(clip);
-    },
-    undefined,
-    () => {
-      // Mantiene el folder procedimental intacto.
-    },
-  );
+    }),
+    loadModel(
+      "/models/shelf/Shelf_01_1k.gltf",
+      (shelf) => {
+        shelf.position.set(1.69, 0, -0.32);
+        shelf.rotation.y = -Math.PI / 2;
+        shelf.scale.setScalar(1.02);
+        scene.add(shelf);
+      },
+      () => {
+        scene.add(shelfPlaceholder);
+      },
+    ),
+  ]);
 
-  gltfLoader.load(
-    "/models/shelf/Shelf_01_1k.gltf",
-    (gltf) => {
-      if (disposed) return;
-      const shelf = gltf.scene;
-      shelf.position.set(1.69, 0, -0.32);
-      shelf.rotation.y = -Math.PI / 2;
-      shelf.scale.setScalar(1.02);
-      scene.remove(shelfPlaceholder);
-      scene.add(shelf);
-    },
-    undefined,
-    () => {
-      // Mantiene el estante procedimental si falla la carga.
-    },
-  );
+  const finishLoading = (): void => {
+    if (disposed || readyNotified) return;
+    readyNotified = true;
+    options.onLoadProgress?.(96, "COMPILANDO SHADERS...");
+    try {
+      renderer.compile(scene, camera);
+    } catch {
+      // Continuar aunque el controlador no soporte precompilación explícita.
+    }
+    renderer.render(scene, camera);
+    syncMetrics();
+    options.onLoadProgress?.(100, "SALA LISTA");
+    options.onReady?.();
+  };
+
+  void modelsReady.then(() => {
+    if (disposed) return;
+    // Esperar un frame tras tener los 3 glTF en escena para compilar shaders sin saltos.
+    window.requestAnimationFrame(() => finishLoading());
+  });
+
+  // Respaldo de seguridad por si alguna textura tarda demasiado en red lenta.
+  const readyFallbackTimer = window.setTimeout(() => {
+    finishLoading();
+  }, 5500);
 
   const refreshTerminalVisuals = (): void => {
     drawTerminalScreen(terminalCanvas, terminalContent, terminalState);
@@ -1395,6 +1443,12 @@ export function mountInspectionRoom(
     ],
     onUserGesture: () => {
       soundCue.unlock();
+    },
+    onPointerLockChange: (locked) => {
+      options.onPointerLockChange?.(locked);
+    },
+    onPointerLockEscape: () => {
+      options.onPointerLockEscape?.();
     },
     onFocusChange: (target) => {
       const nextId = target?.id ?? null;
@@ -1554,6 +1608,12 @@ export function mountInspectionRoom(
     setActive: (active: boolean) => {
       cameraController.setActive(active);
     },
+    requestPointerLock: () => {
+      cameraController.requestPointerLock();
+    },
+    exitPointerLock: () => {
+      cameraController.exitPointerLock();
+    },
     setMuted: (muted: boolean) => {
       soundCue.setMuted(muted);
     },
@@ -1561,6 +1621,7 @@ export function mountInspectionRoom(
     dispose: () => {
       if (disposed) return;
       disposed = true;
+      window.clearTimeout(readyFallbackTimer);
       observer.disconnect();
       window.cancelAnimationFrame(animationFrameId);
       cameraController.dispose();

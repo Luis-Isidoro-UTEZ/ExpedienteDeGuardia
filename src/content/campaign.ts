@@ -154,6 +154,7 @@ export interface Dossier {
   unit: Unit;
   title: string;
   time: string;
+  entryChannel: "ventanilla" | "intercom";
   opening: string;
   handoff: string;
   evidenceId: Question["id"];
@@ -161,11 +162,32 @@ export interface Dossier {
   questions: Question[];
 }
 
+export function channelFor(
+  dossier: Dossier,
+  speaker: Speaker,
+  questionIndex: number,
+): "ventanilla" | "intercom" {
+  if (speaker.channel === "intercom") return "intercom";
+  if (questionIndex === 0) return dossier.entryChannel;
+  return "ventanilla";
+}
+
+export function arrivalCueFor(
+  speaker: Speaker,
+  channel: "ventanilla" | "intercom",
+): string {
+  if (channel === "intercom") {
+    return `${speaker.name} llama por el intercomunicador · Mira a la derecha para contestar`;
+  }
+  return `${speaker.name} toca la ventanilla · Mira a la izquierda para atender`;
+}
+
 const briefs: Omit<Dossier, "questions">[] = [
   {
     unit: 1,
     title: "El reporte silenciado",
     time: "19:12",
+    entryChannel: "intercom",
     opening:
       "La primera llamada del turno llega desde el piso de ventas. Mar te pide revisar el historial antes del relevo.",
     handoff:
@@ -186,6 +208,7 @@ const briefs: Omit<Dossier, "questions">[] = [
     unit: 2,
     title: "La captura completa",
     time: "19:20",
+    entryChannel: "ventanilla",
     opening:
       "Mar necesita comprobar el cargo antes de liberar Caja 02. Hay una captura lista para enviar.",
     handoff:
@@ -206,6 +229,7 @@ const briefs: Omit<Dossier, "questions">[] = [
     unit: 3,
     title: "El cobro duplicado",
     time: "19:37",
+    entryChannel: "intercom",
     opening:
       "En el respaldo hay un hueco. Antes de atribuirlo a quien estaba de turno, Inés te pide comparar los registros.",
     handoff:
@@ -223,6 +247,7 @@ const briefs: Omit<Dossier, "questions">[] = [
     unit: 4,
     title: "El filtro de reembolsos",
     time: "20:04",
+    entryChannel: "ventanilla",
     opening:
       "Mar trae el resultado del filtro: 90 % de aciertos. La terminal guarda el desglose que verá el siguiente turno.",
     handoff:

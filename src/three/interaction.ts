@@ -80,6 +80,8 @@ export interface CameraRigOptions {
   onSelect: (meta: InteractableMetadata) => void;
   onFocusChange?: (target: FocusedTarget | null) => void;
   onUserGesture?: () => void;
+  onPointerLockChange?: (locked: boolean) => void;
+  onPointerLockEscape?: () => void;
 }
 
 export interface CameraController {
@@ -87,6 +89,8 @@ export interface CameraController {
   centerView: () => void;
   zoomToTarget: (targetId: string) => void;
   setActive: (active: boolean) => void;
+  requestPointerLock: () => void;
+  exitPointerLock: () => void;
   update: (deltaSeconds: number) => void;
   dispose: () => void;
 }
@@ -126,6 +130,8 @@ export function createCameraController(
     onSelect,
     onFocusChange,
     onUserGesture,
+    onPointerLockChange,
+    onPointerLockEscape,
   } = options;
 
   camera.rotation.order = "YXZ";
@@ -156,6 +162,8 @@ export function createCameraController(
   let pointerInside = false;
   let lastPointerClientX = 0;
   let lastPointerClientY = 0;
+  let pointerLocked = false;
+  let programmaticUnlock = false;
 
   let focusedId: string | null = null;
   let focusedRoot: THREE.Object3D | null = null;
@@ -168,8 +176,42 @@ export function createCameraController(
   const projected = new THREE.Vector3();
   const currentZoomPos = new THREE.Vector3().copy(basePosition);
 
+  const exitPointerLock = (): void => {
+    if (
+      typeof document !== "undefined" &&
+      document.pointerLockElement === canvas
+    ) {
+      programmaticUnlock = true;
+      try {
+        document.exitPointerLock();
+      } catch {
+        programmaticUnlock = false;
+      }
+    }
+  };
+
+  const requestPointerLock = (): void => {
+    if (!isActive || targetZoom > 0.5 || typeof document === "undefined")
+      return;
+    if (document.pointerLockElement === canvas) return;
+    if (typeof canvas.requestPointerLock !== "function") return;
+    try {
+      const maybePromise = canvas.requestPointerLock() as unknown;
+      if (
+        maybePromise &&
+        typeof (maybePromise as Promise<void>).catch === "function"
+      ) {
+        void (maybePromise as Promise<void>).catch(() => {
+          // Algunos entornos bloquean pointer lock sin gesto directo.
+        });
+      }
+    } catch {
+      // Respaldo suave de cámara libre si pointer lock no está permitido.
+    }
+  };
+
   const updateCursor = (): void => {
-    if (!isActive) {
+    if (!isActive || targetZoom > 0.5) {
       canvas.style.cursor = "default";
       return;
     }
@@ -179,10 +221,9 @@ export function createCameraController(
       dragDistance > 6
     ) {
       canvas.style.cursor = "grabbing";
-    } else if (focusedId) {
-      canvas.style.cursor = "pointer";
     } else {
-      canvas.style.cursor = "default";
+      // Ocultar el cursor del sistema en 3D; la retícula central marca la vista y selección.
+      canvas.style.cursor = "none";
     }
   };
 
@@ -288,6 +329,7 @@ export function createCameraController(
   const zoomToTarget = (targetId: string): void => {
     const preset = zoomTargets[targetId] ?? Object.values(zoomTargets)[0];
     if (!preset) return;
+    exitPointerLock();
     currentZoomPos.copy(preset.position);
     targetZoom = 1;
     targetYaw = clampAngle(
@@ -301,6 +343,7 @@ export function createCameraController(
       CAMERA_LIMITS.maxPitch,
     );
     setFocused(null);
+    updateCursor();
   };
 
   const setActive = (nextActive: boolean): void => {
@@ -308,9 +351,43 @@ export function createCameraController(
     if (!isActive) {
       pointerInside = false;
       activePointerId = null;
+      exitPointerLock();
       setFocused(null);
     }
     updateCursor();
+  };
+
+  const onPointerLockChangeEvent = (): void => {
+    const nowLocked =
+      typeof document !== "undefined" && document.pointerLockElement === canvas;
+    const wasLocked = pointerLocked;
+    pointerLocked = nowLocked;
+    onPointerLockChange?.(nowLocked);
+    updateCursor();
+
+    if (wasLocked && !nowLocked) {
+      if (programmaticUnlock) {
+        programmaticUnlock = false;
+      } else if (isActive && targetZoom < 0.5) {
+        onPointerLockEscape?.();
+      }
+    }
+  };
+
+  const onMouseMoveLocked = (event: MouseEvent): void => {
+    if (!isActive || !pointerLocked || targetZoom > 0.5) return;
+    const sensitivity = 0.0022;
+    targetYaw = clampAngle(
+      targetYaw - event.movementX * sensitivity,
+      CAMERA_LIMITS.minYaw,
+      CAMERA_LIMITS.maxYaw,
+    );
+    targetPitch = clampAngle(
+      targetPitch - event.movementY * sensitivity,
+      CAMERA_LIMITS.minPitch,
+      CAMERA_LIMITS.maxPitch,
+    );
+    setFocused(hitTestNdc(0, 0));
   };
 
   const onPointerDown = (event: PointerEvent): void => {
@@ -394,12 +471,17 @@ export function createCameraController(
       return;
     }
 
-    // En escritorio con ratón: cámara libre sin mantener clic sostenido.
+    // Si el ratón está bloqueado al centro (Pointer Lock), `onMouseMoveLocked` gestiona la rotación.
+    if (pointerLocked) {
+      return;
+    }
+
+    // Respaldo fluido en escritorio antes de bloquear el puntero.
     if (event.pointerType === "mouse") {
       applyHoverMouseLook(event.clientX, event.clientY);
     }
 
-    setFocused(hitTestClient(event.clientX, event.clientY) ?? hitTestNdc(0, 0));
+    setFocused(hitTestNdc(0, 0) ?? hitTestClient(event.clientX, event.clientY));
   };
 
   const finishPointer = (event: PointerEvent): void => {
@@ -431,11 +513,20 @@ export function createCameraController(
       return;
     }
     onUserGesture?.();
-    const found =
-      hitTestClient(event.clientX, event.clientY) ?? hitTestNdc(0, 0);
-    if (!found) return;
-    zoomToTarget(found.meta.id);
-    onSelect(found.meta);
+
+    const found = pointerLocked
+      ? hitTestNdc(0, 0)
+      : (hitTestNdc(0, 0) ?? hitTestClient(event.clientX, event.clientY));
+
+    if (found) {
+      zoomToTarget(found.meta.id);
+      onSelect(found.meta);
+      return;
+    }
+
+    if (!pointerLocked && targetZoom < 0.5) {
+      requestPointerLock();
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
@@ -526,10 +617,12 @@ export function createCameraController(
     applyImmediate();
 
     if (isActive && activePointerId === null && targetZoom < 0.5) {
-      const found = pointerInside
-        ? (hitTestClient(lastPointerClientX, lastPointerClientY) ??
-          hitTestNdc(0, 0))
-        : hitTestNdc(0, 0);
+      const found = pointerLocked
+        ? hitTestNdc(0, 0)
+        : pointerInside
+          ? (hitTestNdc(0, 0) ??
+            hitTestClient(lastPointerClientX, lastPointerClientY))
+          : hitTestNdc(0, 0);
       setFocused(found);
     } else if (focusedId) {
       emitFocus();
@@ -546,8 +639,11 @@ export function createCameraController(
   canvas.addEventListener("pointerleave", onPointerLeave);
   canvas.addEventListener("click", onClick);
   canvas.addEventListener("keydown", onKeyDown);
+  document.addEventListener("pointerlockchange", onPointerLockChangeEvent);
+  document.addEventListener("mousemove", onMouseMoveLocked);
 
   const dispose = (): void => {
+    exitPointerLock();
     canvas.removeEventListener("pointerdown", onPointerDown);
     canvas.removeEventListener("pointermove", onPointerMove);
     canvas.removeEventListener("pointerup", finishPointer);
@@ -555,8 +651,19 @@ export function createCameraController(
     canvas.removeEventListener("pointerleave", onPointerLeave);
     canvas.removeEventListener("click", onClick);
     canvas.removeEventListener("keydown", onKeyDown);
+    document.removeEventListener("pointerlockchange", onPointerLockChangeEvent);
+    document.removeEventListener("mousemove", onMouseMoveLocked);
     canvas.style.cursor = "";
   };
 
-  return { rotateBy, centerView, zoomToTarget, setActive, update, dispose };
+  return {
+    rotateBy,
+    centerView,
+    zoomToTarget,
+    setActive,
+    requestPointerLock,
+    exitPointerLock,
+    update,
+    dispose,
+  };
 }

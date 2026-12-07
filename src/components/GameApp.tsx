@@ -6,6 +6,8 @@ import {
   useState,
 } from "preact/hooks";
 import {
+  arrivalCueFor,
+  channelFor,
   type Dossier,
   type SpeakerPose,
   speakerFor,
@@ -21,6 +23,8 @@ import { demoMeta } from "../game/demo";
 import {
   type BackgroundMusicController,
   createBackgroundMusic,
+  loadAudioPrefs,
+  saveAudioPrefs,
 } from "../game/music";
 import {
   createGameSound,
@@ -43,14 +47,17 @@ export default function GameApp({ dossiers, demo = false }: Props) {
     (state, action: TurnAction) => advanceTurn(dossiers, state, action),
     initialTurn,
   );
-  const [sfxMuted, setSfxMuted] = useState(false);
-  const [musicEnabled, setMusicEnabled] = useState(true);
+  const initialPrefs = loadAudioPrefs();
+  const [sfxMuted, setSfxMuted] = useState(initialPrefs.sfxMuted);
+  const [musicEnabled, setMusicEnabled] = useState(initialPrefs.musicEnabled);
   const [pauseOpen, setPauseOpen] = useState(false);
   const [textMode, setTextMode] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
   const [centerRequest, setCenterRequest] = useState(0);
+  const [lockRequest, setLockRequest] = useState(0);
 
   // Control diegético 3D ↔ 2D: al iniciar cada expediente el jugador está en la sala 3D
-  // y atiende la ventanilla o el intercomunicador para pasar al escenario 2D.
+  // y atiende la ventanilla o el intercomunicador según la escena para pasar al escenario 2D.
   const [arrivedUnits, setArrivedUnits] = useState<Record<number, boolean>>({});
   const [freeRoamRoom, setFreeRoamRoom] = useState(false);
 
@@ -59,8 +66,15 @@ export default function GameApp({ dossiers, demo = false }: Props) {
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    soundRef.current = createGameSound(false);
-    musicRef.current = createBackgroundMusic(true);
+    const prefs = loadAudioPrefs();
+    setSfxMuted(prefs.sfxMuted);
+    setMusicEnabled(prefs.musicEnabled);
+    soundRef.current = createGameSound(prefs.sfxMuted);
+    musicRef.current = createBackgroundMusic(prefs.musicEnabled);
+    // Inicia música de forma natural al entrar (o al primer gesto si el navegador la suspende).
+    if (prefs.musicEnabled) {
+      musicRef.current.start();
+    }
     return () => {
       soundRef.current?.dispose();
       soundRef.current = null;
@@ -71,11 +85,13 @@ export default function GameApp({ dossiers, demo = false }: Props) {
 
   useEffect(() => {
     soundRef.current?.setMuted(sfxMuted);
-  }, [sfxMuted]);
+    saveAudioPrefs({ musicEnabled, sfxMuted });
+  }, [sfxMuted, musicEnabled]);
 
   useEffect(() => {
     musicRef.current?.setEnabled(musicEnabled);
-  }, [musicEnabled]);
+    saveAudioPrefs({ musicEnabled, sfxMuted });
+  }, [musicEnabled, sfxMuted]);
 
   const unlockAudio = useCallback(() => {
     soundRef.current?.unlock();
@@ -110,6 +126,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
   const question = dossier.questions[turn.questionIndex];
   const anchor = dossier.questions[0];
   const speaker = speakerFor(question);
+  const activeChannel = channelFor(dossier, speaker, turn.questionIndex);
   const entries = dossierEntries(dossier, turn.log);
   const decisive = entries.find((entry) => entry.evidenceId);
   const selectedChoice =
@@ -136,19 +153,19 @@ export default function GameApp({ dossiers, demo = false }: Props) {
       : "free";
 
   const attentionTarget: AttentionTarget = isArrivalRoom
-    ? speaker.channel
+    ? activeChannel
     : isInspecting
       ? "terminal"
       : freeRoamRoom
-        ? speaker.channel
+        ? activeChannel
         : null;
 
   const objectiveHint = isArrivalRoom
-    ? speaker.arrivalCue
+    ? arrivalCueFor(speaker, activeChannel)
     : isInspecting
       ? `Revisa la terminal · ${anchor.evidence?.label ?? "Evidencia"}`
       : `Sala de guardia · Haz clic en ${
-          speaker.channel === "intercom" ? "el intercom" : "la ventanilla"
+          activeChannel === "intercom" ? "el intercom" : "la ventanilla"
         } para volver con ${speaker.name}`;
 
   // Música adaptativa según el contexto (sala 3D, diálogo 2D o inspección)
@@ -158,19 +175,33 @@ export default function GameApp({ dossiers, demo = false }: Props) {
     );
   }, [isInspecting, showRoom3D]);
 
-  // Sonido suave de llamada o toque al cambiar de expediente o canal
-  const lastChannelKey = useRef("");
+  // Señal sonora diegética (toque en ventanilla o timbre de intercom) al abrir escena o cambiar canal
+  const lastCueKey = useRef("");
   useEffect(() => {
-    const key = `${dossier.unit}:${turn.questionIndex}:${speaker.channel}:${isArrivalRoom}`;
-    if (lastChannelKey.current && lastChannelKey.current !== key) {
-      if (isArrivalRoom) {
-        soundRef.current?.play(
-          speaker.channel === "intercom" ? "ring" : "knock",
-        );
+    if (!sceneReady) return;
+    const key = `${dossier.unit}:${turn.questionIndex}:${activeChannel}:${isArrivalRoom}`;
+    if (lastCueKey.current !== key) {
+      lastCueKey.current = key;
+      if (isArrivalRoom || activeChannel === "intercom") {
+        soundRef.current?.play(activeChannel === "intercom" ? "ring" : "knock");
       }
     }
-    lastChannelKey.current = key;
-  }, [dossier.unit, turn.questionIndex, speaker.channel, isArrivalRoom]);
+  }, [
+    sceneReady,
+    dossier.unit,
+    turn.questionIndex,
+    activeChannel,
+    isArrivalRoom,
+  ]);
+
+  // Repetición suave cada 7s mientras espera ser atendido en la llegada a sala 3D
+  useEffect(() => {
+    if (!sceneReady || !isArrivalRoom || pauseOpen) return;
+    const reminder = window.setInterval(() => {
+      soundRef.current?.play(activeChannel === "intercom" ? "ring" : "knock");
+    }, 7000);
+    return () => window.clearInterval(reminder);
+  }, [sceneReady, isArrivalRoom, pauseOpen, activeChannel]);
 
   const stageKey = `${turn.dossierIndex}:${turn.questionIndex}:${turn.stage}:${turn.progress.step}:${showRoom3D}`;
   const previousKey = useRef(stageKey);
@@ -242,6 +273,11 @@ export default function GameApp({ dossiers, demo = false }: Props) {
   const showVnScene = !showRoom3D && turn.stage === "question";
   const showSummary = !showRoom3D && turn.stage !== "question";
 
+  const placeLabel =
+    activeChannel === "intercom"
+      ? `Intercom · ${speaker.name}`
+      : speaker.locationLabel;
+
   return (
     <div
       class={`game-shell ${
@@ -265,6 +301,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
           muted={sfxMuted}
           textMode={textMode}
           centerRequest={centerRequest}
+          lockRequest={lockRequest}
           onCloseTextMode={() => setTextMode(false)}
           onOpenPause={() => {
             playSound("pause");
@@ -274,23 +311,25 @@ export default function GameApp({ dossiers, demo = false }: Props) {
           onAttendVentanilla={enterConversationFromRoom}
           onAttendIntercom={enterConversationFromRoom}
           onReturnToConversation={enterConversationFromRoom}
+          onSceneReadyChange={setSceneReady}
           onUserGesture={unlockAudio}
         />
       )}
 
-      {/* Escenario 2D ilustrado a pantalla completa con sprite multi-pose */}
+      {/* Escenario 2D ilustrado a pantalla completa (cursor libre y visible) */}
       {showVnScene && (
         <>
           <VnBackdropStage
             speaker={speaker}
             pose={speakerPose}
+            channel={activeChannel}
             speaking={turn.progress.step !== "decision"}
           />
 
           <header class="vn-top-hud">
             <div class="vn-scene-pill">
               <span class="vn-pill-time">{dossier.time}</span>
-              <span class="vn-pill-place">{speaker.locationLabel}</span>
+              <span class="vn-pill-place">{placeLabel}</span>
               <span class="vn-pill-progress">
                 {demo
                   ? "Demo"
@@ -525,12 +564,14 @@ export default function GameApp({ dossiers, demo = false }: Props) {
         onClose={() => {
           playSound("click");
           setPauseOpen(false);
+          if (showRoom3D && !textMode) {
+            setLockRequest((n) => n + 1);
+          }
         }}
         onToggleMusic={() => {
           const next = !musicEnabled;
           setMusicEnabled(next);
           musicRef.current?.setEnabled(next);
-          if (next) musicRef.current?.start();
           playSound("click");
         }}
         onToggleSfx={() => {
