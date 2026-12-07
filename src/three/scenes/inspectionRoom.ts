@@ -37,6 +37,7 @@ export type AttentionTarget = "ventanilla" | "intercom" | "terminal" | null;
 export interface MountInspectionRoomOptions {
   inspectionPoints: InspectionPoint[];
   initialMuted?: boolean;
+  initialSfxVolume?: number;
   initialAttention?: AttentionTarget;
   initialActiveChannel?: "ventanilla" | "intercom";
   terminalContent?: TerminalScreenContent;
@@ -68,6 +69,7 @@ export interface InspectionRoomController {
   requestPointerLock: () => void;
   exitPointerLock: () => void;
   setMuted: (muted: boolean) => void;
+  setSfxVolume: (volumePercent: number) => void;
   isMuted: () => boolean;
   dispose: () => void;
 }
@@ -1630,6 +1632,9 @@ export function mountInspectionRoom(
     },
     setMuted: (muted: boolean) => {
       soundCue.setMuted(muted);
+    },
+    setSfxVolume: (volumePercent: number) => {
+      soundCue.setVolume(volumePercent);
     },
     isMuted: () => soundCue.isMuted(),
     dispose: () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useId, useState } from "preact/hooks";
 import { questionPath } from "../content/bank";
 import type { Speaker } from "../content/campaign";
 import type { SoundEffect } from "../game/sound";
@@ -6,11 +6,14 @@ import type { Choice, Question } from "../game/types";
 import { useTypewriter } from "./DialoguePanel";
 
 interface DecisionPanelProps {
-  instantText: boolean;
+  textSpeed: number;
+  autoAdvanceMs?: number;
+  paused?: boolean;
   speaker: Speaker;
   question: Question;
   selectedChoice?: Choice;
   onSelectChoice: (choiceId: string) => void;
+  onHoverChoice?: (choiceId: string | null) => void;
   onContinue: () => void;
   continueLabel: string;
   onOpenRoom?: () => void;
@@ -19,17 +22,21 @@ interface DecisionPanelProps {
 }
 
 export default function DecisionPanel({
-  instantText,
+  textSpeed,
+  autoAdvanceMs = 0,
+  paused = false,
   speaker,
   question,
   selectedChoice,
   onSelectChoice,
+  onHoverChoice,
   onContinue,
   continueLabel,
   onOpenRoom,
   onOpenPause,
   onSound,
 }: DecisionPanelProps) {
+  const decisionTitleId = useId();
   const [showSources, setShowSources] = useState(false);
 
   useEffect(() => {
@@ -38,50 +45,87 @@ export default function DecisionPanel({
 
   const { visibleText, done, finishNow } = useTypewriter(
     selectedChoice?.reply ?? "",
-    instantText,
+    textSpeed,
     onSound,
   );
+
+  useEffect(() => {
+    if (!selectedChoice || paused || !done || autoAdvanceMs <= 0) return;
+    const timer = window.setTimeout(() => {
+      onSound?.("click");
+      onContinue();
+    }, autoAdvanceMs);
+    return () => window.clearTimeout(timer);
+  }, [selectedChoice, paused, done, autoAdvanceMs, onSound, onContinue]);
+
+  useEffect(() => {
+    if (selectedChoice || paused) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "1" && question.choices[0]) {
+        onSound?.("click");
+        onSelectChoice(question.choices[0].id);
+      } else if (event.key === "2" && question.choices[1]) {
+        onSound?.("click");
+        onSelectChoice(question.choices[1].id);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedChoice, paused, question.choices, onSound, onSelectChoice]);
 
   if (!selectedChoice) {
     return (
       <div class="vn-decision-shell">
-        <fieldset class="vn-choices-overlay">
-          <legend class="sr-only">{question.prompt}</legend>
-          {question.choices.map((choice, index) => (
-            <button
-              type="button"
-              class="vn-choice-bar"
-              key={choice.id}
-              onMouseEnter={() => onSound?.("hover")}
-              onFocus={() => onSound?.("hover")}
-              onClick={() => onSelectChoice(choice.id)}
-            >
-              <span class="vn-choice-arrow" aria-hidden="true">
-                →
-              </span>
-              <span class="vn-choice-num" aria-hidden="true">
-                {index + 1}
-              </span>
-              <span class="vn-choice-text">{choice.line}</span>
-            </button>
-          ))}
-        </fieldset>
+        <section
+          class={`vn-decision-sheet accent-${speaker.accent}`}
+          aria-labelledby={decisionTitleId}
+        >
+          <header class="vn-decision-header">
+            <div class="vn-decision-title-row">
+              <span class="vn-decision-kebab">◆ DECISIÓN · {question.id}</span>
+              {question.evidence && (
+                <span class="vn-evidence-chip">
+                  <strong>Pista verificada:</strong> {question.evidence.finding}
+                </span>
+              )}
+            </div>
+            <h2 id={decisionTitleId} class="vn-decision-prompt">
+              {question.prompt}
+            </h2>
+          </header>
 
-        <div class={`vn-box is-compact accent-${speaker.accent}`}>
-          <div class="vn-nameplate">
-            <span class="vn-speaker-name">Tu respuesta</span>
-            <span class="vn-speaker-role">
-              {speaker.name} espera tu respuesta · {question.id}
-            </span>
-          </div>
-
-          {question.evidence && (
-            <p class="vn-evidence-chip">
-              <strong>Pista verificada:</strong> {question.evidence.finding}
-            </p>
-          )}
-
-          <p class="vn-prompt-line">{question.testimony.split(" — ")[0]}</p>
+          <fieldset class="vn-decision-grid">
+            <legend class="sr-only">{question.prompt}</legend>
+            {question.choices.map((choice, index) => (
+              <button
+                type="button"
+                class="vn-choice-bar"
+                key={choice.id}
+                onMouseEnter={() => {
+                  onSound?.("hover");
+                  onHoverChoice?.(choice.id);
+                }}
+                onMouseLeave={() => onHoverChoice?.(null)}
+                onFocus={() => {
+                  onSound?.("hover");
+                  onHoverChoice?.(choice.id);
+                }}
+                onBlur={() => onHoverChoice?.(null)}
+                onClick={() => {
+                  onHoverChoice?.(null);
+                  onSelectChoice(choice.id);
+                }}
+              >
+                <span class="vn-choice-num" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <span class="vn-choice-copy">
+                  <span class="vn-choice-text">«{choice.line}»</span>
+                  <span class="vn-choice-action">{choice.action}</span>
+                </span>
+              </button>
+            ))}
+          </fieldset>
 
           <div class="vn-box-footer">
             <div class="vn-utility-strip">
@@ -101,9 +145,11 @@ export default function DecisionPanel({
                 Pausa <kbd>Esc</kbd>
               </button>
             </div>
-            <span class="vn-choose-hint">Elige lo que vas a decir</span>
+            <span class="vn-choose-hint">
+              Teclas 1 o 2 · {speaker.name} espera
+            </span>
           </div>
-        </div>
+        </section>
       </div>
     );
   }
@@ -137,14 +183,24 @@ export default function DecisionPanel({
         </aside>
       )}
 
-      <div class={`vn-box is-feedback accent-${speaker.accent}`}>
+      <div class={`vn-box is-dialogue is-feedback accent-${speaker.accent}`}>
+        <div class="vn-bubble-tail" aria-hidden="true" />
         <p class="vn-context-whisper">
           <strong>Tú</strong> · {selectedChoice.line}
         </p>
         <div class="vn-feedback-top">
-          <div class="vn-nameplate">
-            <span class="vn-speaker-name">{speaker.name}</span>
-            <span class="vn-speaker-role">{speaker.role}</span>
+          <div class="vn-speaker-header">
+            <img
+              class="vn-speaker-avatar"
+              src={speaker.portrait}
+              alt={speaker.name}
+              width="44"
+              height="44"
+            />
+            <div class="vn-speaker-meta">
+              <span class="vn-speaker-name">{speaker.name}</span>
+              <span class="vn-speaker-role">{speaker.role}</span>
+            </div>
           </div>
           <span
             class={

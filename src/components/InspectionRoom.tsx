@@ -25,6 +25,7 @@ interface Props {
   activeChannel: "ventanilla" | "intercom";
   speakerName: string;
   muted: boolean;
+  sfxVolume?: number;
   textMode: boolean;
   centerRequest: number;
   onRegisterLock?: (fn: (() => void) | null) => void;
@@ -53,6 +54,7 @@ export default function InspectionRoom({
   activeChannel,
   speakerName,
   muted,
+  sfxVolume = 85,
   textMode,
   centerRequest,
   onRegisterLock,
@@ -70,6 +72,7 @@ export default function InspectionRoom({
   const fallback = useRef<HTMLHeadingElement>(null);
   const controller = useRef<InspectionRoomController | null>(null);
   const initialMute = useRef(muted);
+  const initialSfxVol = useRef(sfxVolume);
   const activeRef = useRef(active && !paused && !textMode);
   const attentionRef = useRef<AttentionTarget>(attentionTarget);
   attentionRef.current = attentionTarget;
@@ -134,6 +137,7 @@ export default function InspectionRoom({
         const instance = mountInspectionRoom(element, {
           inspectionPoints: [evidence],
           initialMuted: initialMute.current,
+          initialSfxVolume: initialSfxVol.current,
           initialAttention: attentionRef.current,
           initialActiveChannel: activeChannelRef.current,
           terminalContent: terminal,
@@ -262,6 +266,10 @@ export default function InspectionRoom({
   useEffect(() => {
     if (ready) controller.current?.setMuted(muted);
   }, [muted, ready]);
+
+  useEffect(() => {
+    if (ready) controller.current?.setSfxVolume(sfxVolume);
+  }, [sfxVolume, ready]);
 
   useEffect(() => {
     if (ready) controller.current?.setAttentionTarget(attentionTarget);

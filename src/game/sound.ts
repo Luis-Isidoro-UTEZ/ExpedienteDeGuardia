@@ -35,6 +35,8 @@ export interface GameSoundController {
   unlock: () => void;
   play: (effect: SoundEffect) => void;
   setMuted: (muted: boolean) => void;
+  setVolume: (volumePercent: number) => void;
+  getVolume: () => number;
   isMuted: () => boolean;
   dispose: () => void;
 }
@@ -48,8 +50,12 @@ function jitter(base: number, spread: number): number {
  * con capas sutiles sintetizadas en Web Audio API y micro-variación de tono.
  * Solo inicializa y decodifica audio tras un gesto del jugador.
  */
-export function createGameSound(initialMuted = false): GameSoundController {
+export function createGameSound(
+  initialMuted = false,
+  initialVolumePercent = 85,
+): GameSoundController {
   let muted = initialMuted;
+  let volumePercent = Math.max(0, Math.min(100, initialVolumePercent));
   let disposed = false;
   let audioContext: AudioContext | null = null;
   let preloadStarted = false;
@@ -116,7 +122,8 @@ export function createGameSound(initialMuted = false): GameSoundController {
     gainLevel: number,
     rate: number,
   ): void => {
-    if (disposed || muted) return;
+    const scale = volumePercent / 100;
+    if (disposed || muted || scale <= 0.005) return;
     if (ctx.state === "suspended") {
       void ctx.resume().catch(() => {});
     }
@@ -124,7 +131,10 @@ export function createGameSound(initialMuted = false): GameSoundController {
     const gain = ctx.createGain();
     source.buffer = buffer;
     source.playbackRate.setValueAtTime(rate, ctx.currentTime);
-    gain.gain.setValueAtTime(gainLevel, ctx.currentTime);
+    gain.gain.setValueAtTime(
+      Math.max(0.0001, gainLevel * scale),
+      ctx.currentTime,
+    );
     source.connect(gain);
     gain.connect(ctx.destination);
     source.start(ctx.currentTime);
@@ -179,13 +189,16 @@ export function createGameSound(initialMuted = false): GameSoundController {
     peakGain: number,
     type: OscillatorType = "triangle",
   ): void => {
+    const scale = volumePercent / 100;
+    if (disposed || muted || scale <= 0.005) return;
+    const scaledPeak = Math.max(0.0002, peakGain * scale);
     const now = ctx.currentTime + startOffset;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(scaledPeak, now + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -194,13 +207,13 @@ export function createGameSound(initialMuted = false): GameSoundController {
   };
 
   const unlock = (): void => {
-    if (disposed || muted) return;
+    if (disposed || muted || volumePercent <= 0) return;
     const ctx = ensureContext();
     if (ctx) preloadAll(ctx);
   };
 
   const play = (effect: SoundEffect): void => {
-    if (disposed || muted) return;
+    if (disposed || muted || volumePercent <= 0) return;
 
     const nowMs = performance.now();
     const minInterval =
@@ -342,7 +355,13 @@ export function createGameSound(initialMuted = false): GameSoundController {
     muted = nextMuted;
   };
 
-  const isMuted = (): boolean => muted;
+  const setVolume = (nextVolumePercent: number): void => {
+    volumePercent = Math.max(0, Math.min(100, Math.round(nextVolumePercent)));
+  };
+
+  const getVolume = (): number => volumePercent;
+
+  const isMuted = (): boolean => muted || volumePercent <= 0;
 
   const dispose = (): void => {
     disposed = true;
@@ -355,5 +374,5 @@ export function createGameSound(initialMuted = false): GameSoundController {
     }
   };
 
-  return { unlock, play, setMuted, isMuted, dispose };
+  return { unlock, play, setMuted, setVolume, getVolume, isMuted, dispose };
 }

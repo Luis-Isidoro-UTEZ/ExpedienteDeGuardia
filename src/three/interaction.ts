@@ -19,12 +19,14 @@ export function clampAngle(value: number, min: number, max: number): number {
 export interface SoundCueOptions {
   src?: string;
   initialMuted?: boolean;
+  initialVolume?: number;
 }
 
 export interface SoundCue {
   unlock: () => void;
   play: (kind?: SoundEffect) => void;
   setMuted: (muted: boolean) => void;
+  setVolume: (volumePercent: number) => void;
   isMuted: () => boolean;
   dispose: () => void;
 }
@@ -32,11 +34,13 @@ export interface SoundCue {
 export function createSoundCue(options: SoundCueOptions = {}): SoundCue {
   const controller: GameSoundController = createGameSound(
     Boolean(options.initialMuted),
+    options.initialVolume ?? 85,
   );
   return {
     unlock: () => controller.unlock(),
     play: (kind: SoundEffect = "evidence") => controller.play(kind),
     setMuted: (muted: boolean) => controller.setMuted(muted),
+    setVolume: (volumePercent: number) => controller.setVolume(volumePercent),
     isMuted: () => controller.isMuted(),
     dispose: () => controller.dispose(),
   };

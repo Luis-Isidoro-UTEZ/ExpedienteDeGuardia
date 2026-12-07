@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Speaker, SpeakerPose } from "../content/campaign";
+import { charDelayMs } from "../game/preferences";
 import type { SoundEffect } from "../game/sound";
 import type { Question } from "../game/types";
 
 export function useTypewriter(
   text: string,
-  instantText: boolean,
+  textSpeed: number,
   onSound?: (effect: SoundEffect) => void,
 ) {
   const timerRef = useRef<number | undefined>(undefined);
-  const [shown, setShown] = useState(text.length);
+  const soundRef = useRef(onSound);
+  soundRef.current = onSound;
+  const [shown, setShown] = useState(
+    charDelayMs(textSpeed) === 0 ? text.length : 0,
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -19,7 +24,8 @@ export function useTypewriter(
     const reduced = window.matchMedia?.(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    if (instantText || reduced) {
+    const delay = charDelayMs(textSpeed);
+    if (delay === 0 || reduced) {
       setShown(text.length);
       return;
     }
@@ -31,16 +37,16 @@ export function useTypewriter(
       index = Math.min(text.length, index + stepSize);
       setShown(index);
       if (index % 5 === 0 && index < text.length) {
-        onSound?.("typeBlip");
+        soundRef.current?.("typeBlip");
       }
       if (index >= text.length) {
         window.clearInterval(timer);
       }
-    }, 18);
+    }, delay);
 
     timerRef.current = timer;
     return () => window.clearInterval(timer);
-  }, [text, instantText, onSound]);
+  }, [text, textSpeed]);
 
   return {
     visibleText: text.slice(0, shown),
@@ -57,6 +63,8 @@ interface VnBackdropStageProps {
   pose: SpeakerPose;
   channel: "ventanilla" | "intercom";
   speaking: boolean;
+  moodHint?: "neutral" | "attentive";
+  isDecision?: boolean;
 }
 
 function HandheldPhoneOverlay() {
@@ -162,6 +170,8 @@ export function VnBackdropStage({
   pose,
   channel,
   speaking,
+  moodHint = "neutral",
+  isDecision = false,
 }: VnBackdropStageProps) {
   const isIntercomCall = channel === "intercom";
   const backdropUrl = isIntercomCall
@@ -178,6 +188,8 @@ export function VnBackdropStage({
     <div
       class={`vn-backdrop-stage accent-${speaker.accent} ${
         isIntercomCall ? "is-intercom-call" : "is-in-person"
+      } ${isDecision ? "is-decision-frame" : ""} ${
+        moodHint === "attentive" ? "is-attentive" : ""
       }`}
       aria-hidden="true"
     >
@@ -249,7 +261,9 @@ export function VnBackdropStage({
 
 interface DialoguePanelProps {
   onIntercom: boolean;
-  instantText: boolean;
+  textSpeed: number;
+  autoAdvanceMs?: number;
+  paused?: boolean;
   speaker: Speaker;
   question: Question;
   opening?: string;
@@ -261,7 +275,9 @@ interface DialoguePanelProps {
 
 export default function DialoguePanel({
   onIntercom,
-  instantText,
+  textSpeed,
+  autoAdvanceMs = 0,
+  paused = false,
   speaker,
   question,
   opening,
@@ -277,9 +293,28 @@ export default function DialoguePanel({
   const [showContext, setShowContext] = useState(false);
   const { visibleText, done, finishNow } = useTypewriter(
     spokenLine,
-    instantText,
+    textSpeed,
     onSound,
   );
+
+  useEffect(() => {
+    setAsked(false);
+    setShowContext(false);
+  }, [question.id]);
+
+  useEffect(() => {
+    if (paused || !done || autoAdvanceMs <= 0) return;
+    const timer = window.setTimeout(() => {
+      if (!asked) {
+        onSound?.("dialogue");
+        setAsked(true);
+      } else {
+        onSound?.("click");
+        onStart();
+      }
+    }, autoAdvanceMs);
+    return () => window.clearTimeout(timer);
+  }, [paused, done, autoAdvanceMs, asked, onSound, onStart]);
 
   const handleBoxClick = () => {
     if (!done) {
@@ -314,22 +349,29 @@ export default function DialoguePanel({
         </aside>
       )}
 
-      <div class={`vn-box accent-${speaker.accent}`}>
-        <div class="vn-nameplate">
-          {asked && onIntercom && (
-            <img
-              class="call-portrait"
-              src={speaker.portrait}
-              alt=""
-              width="40"
-              height="40"
-            />
-          )}
-          <span class="vn-speaker-name">{asked ? speaker.name : "Tú"}</span>
-          <span class="vn-speaker-role">
-            {asked ? speaker.role : "Analista de soporte técnico"}
-          </span>
-        </div>
+      <div
+        class={`vn-box accent-${speaker.accent} ${asked ? "is-dialogue" : "is-narrator"}`}
+      >
+        {asked && (
+          <>
+            <div class="vn-bubble-tail" aria-hidden="true" />
+            <div class="vn-speaker-header">
+              <img
+                class="vn-speaker-avatar"
+                src={speaker.portrait}
+                alt={speaker.name}
+                width="44"
+                height="44"
+              />
+              <div class="vn-speaker-meta">
+                <span class="vn-speaker-name">{speaker.name}</span>
+                <span class="vn-speaker-role">
+                  {onIntercom ? "Por intercomunicador" : speaker.role}
+                </span>
+              </div>
+            </div>
+          </>
+        )}
 
         {(!asked || opening) && (
           <p class="vn-context-whisper">
@@ -339,6 +381,7 @@ export default function DialoguePanel({
 
         <button type="button" class="vn-spoken-btn" onClick={handleBoxClick}>
           <span class="vn-spoken-line">
+            {!asked && <span class="vn-you-tag">Tú · </span>}
             {visibleText}
             {!done && <span class="vn-caret" aria-hidden="true" />}
           </span>

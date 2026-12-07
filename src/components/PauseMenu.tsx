@@ -12,6 +12,8 @@ interface PauseMenuProps {
   onClose: () => void;
   onToggleMusic: () => void;
   onToggleSfx: () => void;
+  onOpenPreferences: () => void;
+  onOpenHistory: () => void;
   onToggleRoomView: () => void;
   onCenterCamera: () => void;
   onOpenTextFallback: () => void;
@@ -30,6 +32,8 @@ export default function PauseMenu({
   onClose,
   onToggleMusic,
   onToggleSfx,
+  onOpenPreferences,
+  onOpenHistory,
   onToggleRoomView,
   onCenterCamera,
   onOpenTextFallback,
@@ -97,6 +101,32 @@ export default function PauseMenu({
             <span class={`pause-pill ${!sfxMuted ? "is-on" : ""}`}>
               {sfxMuted ? "OFF" : "ON"}
             </span>
+          </button>
+
+          <button
+            type="button"
+            class="pause-item"
+            onMouseEnter={() => onSound?.("hover")}
+            onClick={() => {
+              onSound?.("click");
+              onOpenPreferences();
+            }}
+          >
+            <span>Ajustes de pantalla, texto y audio</span>
+            <span class="pause-hint">Ajustes</span>
+          </button>
+
+          <button
+            type="button"
+            class="pause-item"
+            onMouseEnter={() => onSound?.("hover")}
+            onClick={() => {
+              onSound?.("click");
+              onOpenHistory();
+            }}
+          >
+            <span>Historial de conversación</span>
+            <span class="pause-hint">Log</span>
           </button>
 
           {canSwitchView && (

@@ -22,8 +22,12 @@ import {
 import {
   type BackgroundMusicController,
   createBackgroundMusic,
-  saveAudioPrefs,
 } from "../game/music";
+import {
+  loadShiftPreferences,
+  type ShiftPreferences,
+  saveShiftPreferences,
+} from "../game/preferences";
 import {
   createGameSound,
   type GameSoundController,
@@ -32,9 +36,11 @@ import {
 import type { AttentionTarget } from "../three/scenes/inspectionRoom";
 import DecisionPanel from "./DecisionPanel";
 import DialoguePanel, { VnBackdropStage } from "./DialoguePanel";
+import HistoryModal, { type HistoryEntryView } from "./HistoryModal";
 import InspectionRoom, { type RoomMode } from "./InspectionRoom";
 import PauseMenu from "./PauseMenu";
-import ShiftOpening, { type ShiftPreferences } from "./ShiftOpening";
+import PreferencesModal from "./PreferencesModal";
+import ShiftOpening from "./ShiftOpening";
 
 interface Props {
   dossiers: Dossier[];
@@ -42,52 +48,27 @@ interface Props {
 }
 
 export default function GameApp(props: Props) {
-  const [preferences, setPreferences] = useState<ShiftPreferences | null>(null);
-  if (!preferences)
-    return (
-      <ShiftOpening
-        demo={Boolean(props.demo)}
-        time={props.dossiers[0].time}
-        onEnter={setPreferences}
-      />
-    );
-  return <ShiftGame {...props} preferences={preferences} />;
-}
-
-function ShiftGame({
-  dossiers,
-  demo = false,
-  preferences,
-}: Props & { preferences: ShiftPreferences }) {
-  const [turn, dispatch] = useReducer(
-    (state, action: TurnAction) => advanceTurn(dossiers, state, action),
-    initialTurn,
+  const [preferences, setPreferences] = useState<ShiftPreferences>(() =>
+    loadShiftPreferences(),
   );
-  const [sfxMuted, setSfxMuted] = useState(preferences.sfxMuted);
-  const [musicEnabled, setMusicEnabled] = useState(preferences.musicEnabled);
-  const [pauseOpen, setPauseOpen] = useState(false);
-  const [textMode, setTextMode] = useState(false);
-  const [sceneReady, setSceneReady] = useState(false);
-  const [centerRequest, setCenterRequest] = useState(0);
-  const lockRoomRef = useRef<(() => void) | null>(null);
-  const centerRoomRef = useRef<(() => void) | null>(null);
-
-  // Control diegético 3D ↔ 2D: al iniciar cada expediente el jugador está en la sala 3D
-  // y atiende la ventanilla o el intercomunicador según la escena para pasar al escenario 2D.
-  const [arrivedUnits, setArrivedUnits] = useState<Record<number, boolean>>({});
-  const [freeRoamRoom, setFreeRoamRoom] = useState(false);
+  const [openingDone, setOpeningDone] = useState(false);
 
   const soundRef = useRef<GameSoundController | null>(null);
   const musicRef = useRef<BackgroundMusicController | null>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const lastLockEscapeAt = useRef(0);
+  const initialPrefsRef = useRef(preferences);
 
   useEffect(() => {
-    const prefs = preferences;
-    soundRef.current = createGameSound(prefs.sfxMuted);
-    musicRef.current = createBackgroundMusic(prefs.musicEnabled);
-    // Inicia música de forma natural al entrar (o al primer gesto si el navegador la suspende).
-    if (prefs.musicEnabled) {
+    const initial = initialPrefsRef.current;
+    soundRef.current = createGameSound(
+      initial.sfxVolume <= 0,
+      initial.sfxVolume,
+    );
+    musicRef.current = createBackgroundMusic(
+      initial.musicVolume > 0,
+      initial.musicVolume,
+    );
+    musicRef.current.setMood("menu");
+    if (initial.musicVolume > 0) {
       musicRef.current.start();
     }
     return () => {
@@ -96,17 +77,15 @@ function ShiftGame({
       musicRef.current?.dispose();
       musicRef.current = null;
     };
+  }, []);
+
+  useEffect(() => {
+    saveShiftPreferences(preferences);
+    soundRef.current?.setMuted(preferences.sfxVolume <= 0);
+    soundRef.current?.setVolume(preferences.sfxVolume);
+    musicRef.current?.setEnabled(preferences.musicVolume > 0);
+    musicRef.current?.setVolume(preferences.musicVolume);
   }, [preferences]);
-
-  useEffect(() => {
-    soundRef.current?.setMuted(sfxMuted);
-    saveAudioPrefs({ musicEnabled, sfxMuted });
-  }, [sfxMuted, musicEnabled]);
-
-  useEffect(() => {
-    musicRef.current?.setEnabled(musicEnabled);
-    saveAudioPrefs({ musicEnabled, sfxMuted });
-  }, [musicEnabled, sfxMuted]);
 
   const unlockAudio = useCallback(() => {
     soundRef.current?.unlock();
@@ -121,13 +100,113 @@ function ShiftGame({
     [unlockAudio],
   );
 
-  // Tecla Esc global para pausar o reanudar el turno en cualquier pantalla
+  if (!openingDone) {
+    const firstDossier = props.dossiers[0];
+    const firstSpeaker = speakerFor(firstDossier.questions[0]);
+    const initialChannel = channelFor(firstDossier, firstSpeaker, 0);
+    return (
+      <ShiftOpening
+        demo={Boolean(props.demo)}
+        initialChannel={initialChannel}
+        initialPreferences={preferences}
+        onPreferencesChange={setPreferences}
+        onSound={playSound}
+        onComplete={(finalPrefs) => {
+          setPreferences(finalPrefs);
+          setOpeningDone(true);
+        }}
+      />
+    );
+  }
+
+  return (
+    <ShiftGame
+      {...props}
+      preferences={preferences}
+      onPreferencesChange={setPreferences}
+      soundRef={soundRef}
+      musicRef={musicRef}
+      unlockAudio={unlockAudio}
+      playSound={playSound}
+    />
+  );
+}
+
+interface ShiftGameProps extends Props {
+  preferences: ShiftPreferences;
+  onPreferencesChange: (next: ShiftPreferences) => void;
+  soundRef: { current: GameSoundController | null };
+  musicRef: { current: BackgroundMusicController | null };
+  unlockAudio: () => void;
+  playSound: (effect: SoundEffect) => void;
+}
+
+function ShiftGame({
+  dossiers,
+  demo = false,
+  preferences,
+  onPreferencesChange,
+  soundRef,
+  musicRef,
+  unlockAudio,
+  playSound,
+}: ShiftGameProps) {
+  const [turn, dispatch] = useReducer(
+    (state, action: TurnAction) => advanceTurn(dossiers, state, action),
+    initialTurn,
+  );
+  const [pauseOpen, setPauseOpen] = useState(false);
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [hoveredChoiceId, setHoveredChoiceId] = useState<string | null>(null);
+  const [textMode, setTextMode] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [centerRequest, setCenterRequest] = useState(0);
+  const lockRoomRef = useRef<(() => void) | null>(null);
+  const centerRoomRef = useRef<(() => void) | null>(null);
+  const lastNonZeroMusicRef = useRef(
+    preferences.musicVolume > 0 ? preferences.musicVolume : 75,
+  );
+  const lastNonZeroSfxRef = useRef(
+    preferences.sfxVolume > 0 ? preferences.sfxVolume : 85,
+  );
+
+  useEffect(() => {
+    if (preferences.musicVolume > 0) {
+      lastNonZeroMusicRef.current = preferences.musicVolume;
+    }
+    if (preferences.sfxVolume > 0) {
+      lastNonZeroSfxRef.current = preferences.sfxVolume;
+    }
+  }, [preferences.musicVolume, preferences.sfxVolume]);
+
+  // Control diegético 3D ↔ 2D: al iniciar cada expediente el jugador está en la sala 3D
+  // y atiende la ventanilla o el intercomunicador según la escena para pasar al escenario 2D.
+  const [arrivedUnits, setArrivedUnits] = useState<Record<number, boolean>>({});
+  const [freeRoamRoom, setFreeRoamRoom] = useState(false);
+
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const lastLockEscapeAt = useRef(0);
+
+  const anyModalOpen = pauseOpen || prefsOpen || historyOpen;
+
+  // Tecla Esc global para cerrar submenús o pausar/reanudar el turno en cualquier pantalla
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (Date.now() - lastLockEscapeAt.current < 250) return;
       event.preventDefault();
       unlockAudio();
+      if (historyOpen) {
+        soundRef.current?.play("click");
+        setHistoryOpen(false);
+        return;
+      }
+      if (prefsOpen) {
+        soundRef.current?.play("click");
+        setPrefsOpen(false);
+        return;
+      }
       setPauseOpen((prev) => {
         const next = !prev;
         soundRef.current?.play("pause");
@@ -136,7 +215,7 @@ function ShiftGame({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [unlockAudio]);
+  }, [unlockAudio, historyOpen, prefsOpen, soundRef]);
 
   const dossier = dossiers[turn.dossierIndex];
   const question = dossier.questions[turn.questionIndex];
@@ -214,7 +293,7 @@ function ShiftGame({
   // - Intercom: vuelve a sonar el timbre cada 8 s.
   // - Ventanilla: tras 8 s sin interactuar con un diálogo de ventanilla, suena el toque insistente (109203).
   useEffect(() => {
-    if (!sceneReady || !isArrivalRoom || pauseOpen) return;
+    if (!sceneReady || !isArrivalRoom || anyModalOpen) return;
     if (activeChannel === "intercom") {
       const ringReminder = window.setInterval(() => {
         soundRef.current?.play("ring");
@@ -236,16 +315,20 @@ function ShiftGame({
         window.clearInterval(insistentLoop);
       }
     };
-  }, [sceneReady, isArrivalRoom, pauseOpen, activeChannel]);
+  }, [sceneReady, isArrivalRoom, anyModalOpen, activeChannel, soundRef]);
 
   const stageKey = `${turn.dossierIndex}:${turn.questionIndex}:${turn.stage}:${turn.progress.step}:${showRoom3D}`;
   const previousKey = useRef(stageKey);
   useEffect(() => {
-    if (!showRoom3D && !pauseOpen && previousKey.current !== stageKey) {
+    if (!showRoom3D && !anyModalOpen && previousKey.current !== stageKey) {
       titleRef.current?.focus();
     }
     previousKey.current = stageKey;
-  }, [showRoom3D, pauseOpen, stageKey]);
+  }, [showRoom3D, anyModalOpen, stageKey]);
+
+  useEffect(() => {
+    setHoveredChoiceId(null);
+  }, [stageKey]);
 
   const speakerPose: SpeakerPose = selectedChoice
     ? selectedChoice.defensible
@@ -322,6 +405,34 @@ function ShiftGame({
       ? `Intercom · ${speaker.name}`
       : speaker.locationLabel;
 
+  const musicEnabled = preferences.musicVolume > 0;
+  const sfxMuted = preferences.sfxVolume <= 0;
+  const autoEnabled = preferences.autoAdvanceMs > 0;
+
+  const historyEntries: HistoryEntryView[] = turn.log.map((entry) => ({
+    id: entry.question.id,
+    unitLabel: `Unidad ${entry.question.unit}`,
+    speakerName: speakerFor(entry.question).name,
+    leadIn: entry.question.leadIn,
+    testimony: entry.question.testimony.split(" — ")[0],
+    choiceLine: entry.choice.line,
+    reply: entry.choice.reply,
+    consequence: entry.choice.consequence,
+    defensible: entry.choice.defensible,
+  }));
+
+  const currentHistory =
+    turn.stage === "question" && turn.progress.step !== "feedback"
+      ? {
+          id: question.id,
+          unitLabel: `Unidad ${question.unit}`,
+          speakerName: speaker.name,
+          leadIn: question.leadIn,
+          testimony: question.testimony.split(" — ")[0],
+          asked: turn.progress.step !== "testimony",
+        }
+      : null;
+
   return (
     <div
       class={`game-shell ${
@@ -337,13 +448,14 @@ function ShiftGame({
           time={dossier.time}
           terminal={dossier.terminal}
           active={showRoom3D}
-          paused={pauseOpen}
+          paused={anyModalOpen}
           roomMode={roomMode}
           objectiveHint={objectiveHint}
           attentionTarget={attentionTarget}
           activeChannel={activeChannel}
           speakerName={speaker.name}
           muted={sfxMuted}
+          sfxVolume={preferences.sfxVolume}
           textMode={textMode}
           centerRequest={centerRequest}
           onRegisterLock={(fn) => {
@@ -375,6 +487,8 @@ function ShiftGame({
             pose={speakerPose}
             channel={activeChannel}
             speaking={turn.progress.step !== "decision"}
+            moodHint={hoveredChoiceId ? "attentive" : "neutral"}
+            isDecision={turn.progress.step === "decision"}
           />
 
           <header class="vn-top-hud">
@@ -415,6 +529,88 @@ function ShiftGame({
             </div>
           </header>
 
+          <nav
+            class="vn-side-tabs is-left"
+            aria-label="Accesos de sala y ajustes"
+          >
+            <button
+              type="button"
+              class="vn-side-tab"
+              onMouseEnter={() => playSound("hover")}
+              onClick={() => {
+                playSound("click");
+                lockRoomRef.current?.();
+                setFreeRoamRoom(true);
+              }}
+            >
+              SALA
+            </button>
+            <button
+              type="button"
+              class="vn-side-tab"
+              onMouseEnter={() => playSound("hover")}
+              onClick={() => {
+                playSound("click");
+                setPrefsOpen(true);
+              }}
+            >
+              AJUSTES
+            </button>
+            <button
+              type="button"
+              class="vn-side-tab"
+              onMouseEnter={() => playSound("hover")}
+              onClick={() => {
+                playSound("pause");
+                setPauseOpen(true);
+              }}
+            >
+              PAUSA
+            </button>
+          </nav>
+
+          <nav class="vn-side-tabs is-right" aria-label="Bitácora y lectura">
+            <button
+              type="button"
+              class="vn-side-tab"
+              onMouseEnter={() => playSound("hover")}
+              onClick={() => {
+                playSound("click");
+                setHistoryOpen(true);
+              }}
+            >
+              LOG
+            </button>
+            <button
+              type="button"
+              class={`vn-side-tab ${autoEnabled ? "is-active" : ""}`}
+              aria-pressed={autoEnabled}
+              onMouseEnter={() => playSound("hover")}
+              onClick={() => {
+                playSound("click");
+                onPreferencesChange({
+                  ...preferences,
+                  autoAdvanceMs: autoEnabled ? 0 : 2500,
+                });
+              }}
+            >
+              AUTO
+            </button>
+            {turn.progress.step === "testimony" && (
+              <button
+                type="button"
+                class="vn-side-tab"
+                onMouseEnter={() => playSound("hover")}
+                onClick={() => {
+                  playSound("click");
+                  handleOpen();
+                }}
+              >
+                SALTAR
+              </button>
+            )}
+          </nav>
+
           <section
             class={`vn-foreground step-${turn.progress.step}`}
             key={stageKey}
@@ -427,7 +623,9 @@ function ShiftGame({
             {turn.progress.step === "testimony" && (
               <DialoguePanel
                 onIntercom={activeChannel === "intercom"}
-                instantText={preferences.instantText}
+                textSpeed={preferences.textSpeed}
+                autoAdvanceMs={preferences.autoAdvanceMs}
+                paused={anyModalOpen}
                 speaker={speaker}
                 question={question}
                 opening={turn.questionIndex === 0 ? dossier.opening : undefined}
@@ -447,11 +645,14 @@ function ShiftGame({
             {(turn.progress.step === "decision" ||
               turn.progress.step === "feedback") && (
               <DecisionPanel
-                instantText={preferences.instantText}
+                textSpeed={preferences.textSpeed}
+                autoAdvanceMs={preferences.autoAdvanceMs}
+                paused={anyModalOpen}
                 speaker={speaker}
                 question={question}
                 selectedChoice={selectedChoice}
                 onSelectChoice={handleAnswer}
+                onHoverChoice={setHoveredChoiceId}
                 onContinue={handleContinue}
                 continueLabel={
                   turn.questionIndex + 1 === dossier.questions.length
@@ -626,13 +827,25 @@ function ShiftGame({
           }
         }}
         onToggleMusic={() => {
-          const next = !musicEnabled;
-          setMusicEnabled(next);
-          musicRef.current?.setEnabled(next);
           playSound("click");
+          onPreferencesChange({
+            ...preferences,
+            musicVolume: musicEnabled ? 0 : lastNonZeroMusicRef.current,
+          });
         }}
         onToggleSfx={() => {
-          setSfxMuted((prev) => !prev);
+          onPreferencesChange({
+            ...preferences,
+            sfxVolume: sfxMuted ? lastNonZeroSfxRef.current : 0,
+          });
+        }}
+        onOpenPreferences={() => {
+          setPauseOpen(false);
+          setPrefsOpen(true);
+        }}
+        onOpenHistory={() => {
+          setPauseOpen(false);
+          setHistoryOpen(true);
         }}
         onToggleRoomView={() => {
           playSound("click");
@@ -653,6 +866,23 @@ function ShiftGame({
           setTextMode(true);
         }}
         onRestart={handleRestart}
+        onSound={playSound}
+      />
+
+      <PreferencesModal
+        open={prefsOpen}
+        preferences={preferences}
+        onChange={onPreferencesChange}
+        onClose={() => setPrefsOpen(false)}
+        onSound={playSound}
+        confirmLabel="Guardar y volver"
+      />
+
+      <HistoryModal
+        open={historyOpen}
+        entries={historyEntries}
+        current={currentHistory}
+        onClose={() => setHistoryOpen(false)}
         onSound={playSound}
       />
 

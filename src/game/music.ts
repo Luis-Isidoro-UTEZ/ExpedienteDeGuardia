@@ -37,6 +37,8 @@ export interface BackgroundMusicController {
   start: () => void;
   unlock: () => void;
   setEnabled: (enabled: boolean) => void;
+  setVolume: (volumePercent: number) => void;
+  getVolume: () => number;
   setMood: (mood: MusicMood) => void;
   isEnabled: () => boolean;
   dispose: () => void;
@@ -84,8 +86,10 @@ const CHORD_PROGRESSION: { bass: number; notes: number[]; melody: number[] }[] =
  */
 export function createBackgroundMusic(
   initialEnabled = true,
+  initialVolumePercent = 75,
 ): BackgroundMusicController {
   let enabled = initialEnabled;
+  let volumePercent = Math.max(0, Math.min(100, initialVolumePercent));
   let mood: MusicMood = "room";
   let disposed = false;
   let audioContext: AudioContext | null = null;
@@ -97,11 +101,12 @@ export function createBackgroundMusic(
   let gestureListenersAttached = false;
 
   const targetGainForMood = (): number => {
-    if (!enabled) return 0.0001;
-    if (mood === "dialogue") return 0.12;
-    if (mood === "menu") return 0.16;
-    if (mood === "inspect") return 0.15;
-    return 0.18;
+    const scale = volumePercent / 100;
+    if (!enabled || scale <= 0.005) return 0.0001;
+    if (mood === "dialogue") return 0.12 * scale;
+    if (mood === "menu") return 0.16 * scale;
+    if (mood === "inspect") return 0.15 * scale;
+    return 0.18 * scale;
   };
 
   const targetCutoffForMood = (): number => {
@@ -381,12 +386,30 @@ export function createBackgroundMusic(
   const setEnabled = (nextEnabled: boolean): void => {
     if (disposed) return;
     enabled = nextEnabled;
-    if (enabled) {
+    if (enabled && volumePercent > 0) {
       ensureEngine();
     } else {
       stopImmediately();
     }
   };
+
+  const setVolume = (nextVolumePercent: number): void => {
+    if (disposed) return;
+    volumePercent = Math.max(0, Math.min(100, Math.round(nextVolumePercent)));
+    if (volumePercent <= 0) {
+      stopImmediately();
+      return;
+    }
+    if (enabled) {
+      if (audioContext?.state !== "running") {
+        ensureEngine();
+      } else {
+        applyMix(0.08);
+      }
+    }
+  };
+
+  const getVolume = (): number => volumePercent;
 
   const setMood = (nextMood: MusicMood): void => {
     if (mood === nextMood) return;
@@ -412,5 +435,14 @@ export function createBackgroundMusic(
     }
   };
 
-  return { start, unlock: start, setEnabled, setMood, isEnabled, dispose };
+  return {
+    start,
+    unlock: start,
+    setEnabled,
+    setVolume,
+    getVolume,
+    setMood,
+    isEnabled,
+    dispose,
+  };
 }
