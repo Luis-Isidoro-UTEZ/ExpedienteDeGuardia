@@ -391,6 +391,18 @@ export default function GameApp({ dossiers, demo = false }: Props) {
               <span class="vn-pill-progress">Bitácora de guardia</span>
             </div>
             <div class="vn-top-right">
+              <output
+                class="shift-meters"
+                aria-label={`Resguardo: ${supportedCount}. Riesgo: ${riskCount}.`}
+              >
+                <span class="meter-chip is-ok">
+                  Resguardo <strong>{supportedCount}</strong>
+                </span>
+                <span class="meter-chip is-warn">
+                  Riesgo <strong>{riskCount}</strong>
+                </span>
+              </output>
+
               <button
                 type="button"
                 class="room-pill-btn"

@@ -791,24 +791,30 @@ export function mountInspectionRoom(
     roughness: 0.76,
   });
   const shelfBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.36, 1.48, 0.86),
+    new THREE.BoxGeometry(0.28, 2.08, 1.0),
     shelfWoodMat,
   );
-  shelfBody.position.y = 0.74;
+  shelfBody.position.y = 1.04;
   shelfPlaceholder.add(shelfBody);
-  shelfPlaceholder.position.set(1.48, 0, -0.32);
+  shelfPlaceholder.position.set(1.56, 0, -0.32);
   scene.add(shelfPlaceholder);
 
-  // Carpetas y cajas de archivo sobre el estante derecho
+  // Carpetas de archivo apoyadas con precisión sobre las repisas 4 (y=1.248) y 3 (y=0.961) de Shelf_01
   const binderColors = ["#F59E0B", "#06B6D4", "#EA580C", "#334155", "#FEF3C7"];
   binderColors.forEach((hex, idx) => {
     const binder = new THREE.Mesh(
-      new THREE.BoxGeometry(0.24, 0.28, 0.075),
+      new THREE.BoxGeometry(0.18, 0.23, 0.068),
       new THREE.MeshStandardMaterial({ color: hex, roughness: 0.7 }),
     );
-    binder.position.set(1.46, 1.18, -0.58 + idx * 0.11);
+    binder.position.set(1.56, 1.365, -0.62 + idx * 0.105);
     scene.add(binder);
   });
+  const archiveBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.2, 0.2, 0.34),
+    new THREE.MeshStandardMaterial({ color: "#cbd5e1", roughness: 0.82 }),
+  );
+  archiveBox.position.set(1.56, 1.062, -0.42);
+  scene.add(archiveBox);
 
   // Gabinete / torre de respaldo TI en la esquina derecha-frontal con LEDs de estado
   const rackGroup = new THREE.Group();
@@ -1301,9 +1307,9 @@ export function mountInspectionRoom(
     (gltf) => {
       if (disposed) return;
       const clip = gltf.scene;
-      clip.position.set(-0.22, 0.024, -0.02);
-      clip.rotation.y = -0.35;
-      clip.scale.setScalar(0.82);
+      clip.position.set(0.24, 0.024, 0.04);
+      clip.rotation.y = -0.28;
+      clip.scale.setScalar(0.78);
       dossierGroup.add(clip);
     },
     undefined,
@@ -1317,7 +1323,7 @@ export function mountInspectionRoom(
     (gltf) => {
       if (disposed) return;
       const shelf = gltf.scene;
-      shelf.position.set(1.48, 0, -0.32);
+      shelf.position.set(1.69, 0, -0.32);
       shelf.rotation.y = -Math.PI / 2;
       shelf.scale.setScalar(1.02);
       scene.remove(shelfPlaceholder);
@@ -1344,7 +1350,7 @@ export function mountInspectionRoom(
     initialMuted: options.initialMuted,
   });
 
-  const terminalZoomPosition = new THREE.Vector3(0.035, 1.085, 0.49);
+  const terminalZoomPosition = new THREE.Vector3(0.06, 1.12, 0.72);
   const dossierZoomPosition = new THREE.Vector3(-0.36, 1.18, 0.62);
   const ventanillaZoomPosition = new THREE.Vector3(-0.62, 1.38, 0.34);
   const intercomZoomPosition = new THREE.Vector3(0.48, 1.08, 0.72);
@@ -1362,8 +1368,8 @@ export function mountInspectionRoom(
     zoomTargets: {
       [primaryEvidence.id]: {
         position: terminalZoomPosition,
-        yaw: -0.04,
-        pitch: -0.075,
+        yaw: -0.015,
+        pitch: -0.025,
       },
       [dossierMeta.id]: {
         position: dossierZoomPosition,
@@ -1492,7 +1498,7 @@ export function mountInspectionRoom(
     camera.aspect = width / height;
     const narrow = THREE.MathUtils.clamp((0.9 - camera.aspect) / 0.45, 0, 1);
     camera.fov = 44 + 21 * narrow;
-    terminalZoomPosition.z = 0.49 + 0.23 * narrow;
+    terminalZoomPosition.z = 0.72 + 0.18 * narrow;
     camera.updateProjectionMatrix();
   };
   const observer = new ResizeObserver(resize);

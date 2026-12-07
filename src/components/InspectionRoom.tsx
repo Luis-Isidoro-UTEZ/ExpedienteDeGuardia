@@ -239,11 +239,15 @@ export default function InspectionRoom({
         >
           {/* Barra superior minimalista y no invasiva */}
           <div class="room-top-bar">
-            <div class="room-objective-pill" role="status">
-              <span class="objective-dot" aria-hidden="true" />
-              <span class="objective-time">{time}</span>
-              <span class="objective-text">{objectiveHint}</span>
-            </div>
+            {!found && !dossierPeek ? (
+              <div class="room-objective-pill" role="status">
+                <span class="objective-dot" aria-hidden="true" />
+                <span class="objective-time">{time}</span>
+                <span class="objective-text">{objectiveHint}</span>
+              </div>
+            ) : (
+              <span />
+            )}
 
             <div class="room-top-actions">
               {roomMode === "arrival" && (
