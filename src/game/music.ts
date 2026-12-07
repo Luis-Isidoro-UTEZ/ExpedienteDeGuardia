@@ -1,4 +1,11 @@
-export type MusicMood = "menu" | "room" | "dialogue" | "inspect";
+export type MusicMood =
+  | "menu"
+  | "intro"
+  | "room"
+  | "arrival"
+  | "dialogue"
+  | "inspect"
+  | "verdict";
 
 export interface AudioPrefs {
   musicEnabled: boolean;
@@ -79,6 +86,174 @@ const CHORD_PROGRESSION: { bass: number; notes: number[]; melody: number[] }[] =
     },
   ];
 
+type Chord = { bass: number; notes: number[]; melody: number[] };
+
+/** Investigación: menor y suspendida (Am9 -> Fmaj7 -> Dm7 -> E7sus4). */
+const INSPECT_PROGRESSION: Chord[] = [
+  {
+    bass: 110.0,
+    notes: [220.0, 261.63, 329.63, 493.88],
+    melody: [659.25, 587.33, 523.25],
+  },
+  {
+    bass: 87.31,
+    notes: [174.61, 220.0, 261.63, 329.63],
+    melody: [523.25, 440.0, 493.88],
+  },
+  {
+    bass: 73.42,
+    notes: [146.83, 174.61, 220.0, 261.63],
+    melody: [440.0, 523.25, 587.33],
+  },
+  {
+    bass: 82.41,
+    notes: [164.81, 220.0, 246.94, 293.66],
+    melody: [493.88, 415.3, 440.0],
+  },
+];
+
+/** Llegada: pedal en La con acordes suspendidos que no resuelven. */
+const ARRIVAL_PROGRESSION: Chord[] = [
+  { bass: 55.0, notes: [220.0, 293.66, 329.63], melody: [659.25, 587.33] },
+  { bass: 55.0, notes: [220.0, 261.63, 349.23], melody: [698.46, 659.25] },
+  { bass: 55.0, notes: [207.65, 293.66, 329.63], melody: [622.25, 587.33] },
+  { bass: 55.0, notes: [220.0, 277.18, 329.63], melody: [554.37, 659.25] },
+];
+
+/** Prólogo y cierre: largo, abierto y luminoso (Cmaj9 -> Am9 -> Fmaj9 -> Gsus). */
+const INTRO_PROGRESSION: Chord[] = [
+  {
+    bass: 65.41,
+    notes: [130.81, 196.0, 246.94, 293.66],
+    melody: [587.33, 659.25, 783.99],
+  },
+  {
+    bass: 110.0,
+    notes: [164.81, 220.0, 246.94, 329.63],
+    melody: [659.25, 523.25, 493.88],
+  },
+  {
+    bass: 87.31,
+    notes: [174.61, 220.0, 329.63, 392.0],
+    melody: [523.25, 587.33, 659.25],
+  },
+  {
+    bass: 98.0,
+    notes: [196.0, 261.63, 293.66, 392.0],
+    melody: [587.33, 523.25, 493.88],
+  },
+];
+
+/** Dictamen: mayor y ascendente (C -> G/B -> Am7 -> Fmaj7 -> G). */
+const VERDICT_PROGRESSION: Chord[] = [
+  {
+    bass: 65.41,
+    notes: [261.63, 329.63, 392.0],
+    melody: [783.99, 659.25, 1046.5],
+  },
+  {
+    bass: 61.74,
+    notes: [246.94, 293.66, 392.0],
+    melody: [739.99, 783.99, 587.33],
+  },
+  {
+    bass: 110.0,
+    notes: [220.0, 261.63, 329.63, 392.0],
+    melody: [659.25, 880.0, 783.99],
+  },
+  {
+    bass: 87.31,
+    notes: [174.61, 220.0, 261.63, 329.63],
+    melody: [698.46, 659.25, 523.25],
+  },
+  {
+    bass: 98.0,
+    notes: [196.0, 246.94, 293.66, 392.0],
+    melody: [587.33, 783.99, 987.77],
+  },
+];
+
+interface Arrangement {
+  progression: Chord[];
+  /** Duración del compás en segundos. */
+  bar: number;
+  /** Escobillas suaves de la base lo-fi. */
+  brush: boolean;
+  /** Pulso de reloj en corcheas (investigación). */
+  tick: boolean;
+  /** Bajo repetido en negras (tensión de la llegada). */
+  pulse: boolean;
+  /** Arpegio en lugar de acorde plaqué. */
+  arpeggio: boolean;
+  melodyPeak: number;
+}
+
+const ARRANGEMENTS: Record<MusicMood, Arrangement> = {
+  menu: {
+    progression: CHORD_PROGRESSION,
+    bar: 3.2,
+    brush: true,
+    tick: false,
+    pulse: false,
+    arpeggio: false,
+    melodyPeak: 0.055,
+  },
+  intro: {
+    progression: INTRO_PROGRESSION,
+    bar: 4.4,
+    brush: false,
+    tick: false,
+    pulse: false,
+    arpeggio: true,
+    melodyPeak: 0.05,
+  },
+  room: {
+    progression: CHORD_PROGRESSION,
+    bar: 3.2,
+    brush: true,
+    tick: false,
+    pulse: false,
+    arpeggio: false,
+    melodyPeak: 0.055,
+  },
+  arrival: {
+    progression: ARRIVAL_PROGRESSION,
+    bar: 2.4,
+    brush: false,
+    tick: true,
+    pulse: true,
+    arpeggio: true,
+    melodyPeak: 0.04,
+  },
+  dialogue: {
+    progression: CHORD_PROGRESSION,
+    bar: 3.2,
+    brush: true,
+    tick: false,
+    pulse: false,
+    arpeggio: false,
+    melodyPeak: 0.05,
+  },
+  inspect: {
+    progression: INSPECT_PROGRESSION,
+    bar: 2.8,
+    brush: false,
+    tick: true,
+    pulse: false,
+    arpeggio: true,
+    melodyPeak: 0.07,
+  },
+  verdict: {
+    progression: VERDICT_PROGRESSION,
+    bar: 3.0,
+    brush: true,
+    tick: false,
+    pulse: false,
+    arpeggio: true,
+    melodyPeak: 0.075,
+  },
+};
+
 /**
  * Música de fondo generativa estilo lo-fi / Rhodes eléctrico vespertino.
  * Garantiza apagado inmediato (<= 55 ms con suspensión real del AudioContext)
@@ -106,6 +281,9 @@ export function createBackgroundMusic(
     if (mood === "dialogue") return 0.12 * scale;
     if (mood === "menu") return 0.16 * scale;
     if (mood === "inspect") return 0.15 * scale;
+    if (mood === "arrival") return 0.17 * scale;
+    if (mood === "intro") return 0.17 * scale;
+    if (mood === "verdict") return 0.17 * scale;
     return 0.18 * scale;
   };
 
@@ -113,12 +291,15 @@ export function createBackgroundMusic(
     if (mood === "dialogue") return 980;
     if (mood === "menu") return 1280;
     if (mood === "inspect") return 1550;
+    if (mood === "arrival") return 1900;
+    if (mood === "intro") return 1150;
+    if (mood === "verdict") return 2200;
     return 1350;
   };
 
   const clearLoop = (): void => {
     if (timerId !== null) {
-      window.clearInterval(timerId);
+      window.clearTimeout(timerId);
       timerId = null;
     }
   };
@@ -208,35 +389,72 @@ export function createBackgroundMusic(
     source.start(startTime);
   };
 
+  const triggerTick = (
+    ctx: AudioContext,
+    dest: AudioNode,
+    startTime: number,
+    accent: boolean,
+  ): void => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(accent ? 2400 : 1800, startTime);
+    gain.gain.setValueAtTime(accent ? 0.014 : 0.008, startTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.03);
+    osc.connect(gain);
+    gain.connect(dest);
+    osc.start(startTime);
+    osc.stop(startTime + 0.04);
+  };
+
   const scheduleBar = (): void => {
     const ctx = audioContext;
     const dest = filterNode;
-    if (disposed || !enabled || !ctx || !dest) return;
-    if (ctx.state !== "running") return;
+    if (disposed || !enabled || !ctx || !dest || ctx.state !== "running") {
+      // Sin bucle activo: `ensureEngine` lo vuelve a arrancar al reanudar.
+      timerId = null;
+      return;
+    }
 
-    const chord = CHORD_PROGRESSION[stepIndex % CHORD_PROGRESSION.length];
-    const barDuration = 3.2;
+    const arrangement = ARRANGEMENTS[mood];
+    const { progression } = arrangement;
+    const chord = progression[stepIndex % progression.length];
+    const barDuration = arrangement.bar;
     const beat = barDuration / 4;
     const now = ctx.currentTime + 0.03;
 
-    triggerRhodesNote(
-      ctx,
-      dest,
-      chord.bass,
-      now,
-      barDuration * 0.95,
-      0.24,
-      "sine",
-    );
+    if (arrangement.pulse) {
+      for (let i = 0; i < 4; i++)
+        triggerRhodesNote(
+          ctx,
+          dest,
+          chord.bass,
+          now + beat * i,
+          beat * 0.8,
+          i === 0 ? 0.26 : 0.17,
+          "sine",
+        );
+    } else {
+      triggerRhodesNote(
+        ctx,
+        dest,
+        chord.bass,
+        now,
+        barDuration * 0.95,
+        0.24,
+        "sine",
+      );
+    }
 
     chord.notes.forEach((freq, idx) => {
+      const offset = arrangement.arpeggio ? idx * (beat / 2) : idx * 0.05;
       triggerRhodesNote(
         ctx,
         dest,
         freq,
-        now + idx * 0.05,
-        barDuration * 0.92,
-        0.09,
+        now + offset,
+        barDuration * 0.92 - offset,
+        arrangement.arpeggio ? 0.075 : 0.09,
         "sine",
       );
     });
@@ -248,7 +466,7 @@ export function createBackgroundMusic(
       melodyNote,
       now + beat * 1.4,
       beat * 1.8,
-      mood === "inspect" ? 0.075 : 0.055,
+      arrangement.melodyPeak,
       "triangle",
     );
 
@@ -265,11 +483,18 @@ export function createBackgroundMusic(
       );
     }
 
-    triggerSoftBrush(ctx, dest, now + beat, false);
-    triggerSoftBrush(ctx, dest, now + beat * 2.5, true);
-    triggerSoftBrush(ctx, dest, now + beat * 3.5, false);
+    if (arrangement.brush) {
+      triggerSoftBrush(ctx, dest, now + beat, false);
+      triggerSoftBrush(ctx, dest, now + beat * 2.5, true);
+      triggerSoftBrush(ctx, dest, now + beat * 3.5, false);
+    }
+    if (arrangement.tick) {
+      for (let i = 0; i < 8; i++)
+        triggerTick(ctx, dest, now + (beat / 2) * i, i % 2 === 0);
+    }
 
     stepIndex += 1;
+    timerId = window.setTimeout(scheduleBar, barDuration * 1000);
   };
 
   const startLoopNow = (): void => {
@@ -283,7 +508,6 @@ export function createBackgroundMusic(
     clearLoop();
     applyMix(0.08);
     scheduleBar();
-    timerId = window.setInterval(scheduleBar, 3200);
   };
 
   const detachGestureListeners = (): void => {
@@ -413,9 +637,16 @@ export function createBackgroundMusic(
 
   const setMood = (nextMood: MusicMood): void => {
     if (mood === nextMood) return;
+    const changesArrangement = ARRANGEMENTS[mood] !== ARRANGEMENTS[nextMood];
+    const sameProgression =
+      ARRANGEMENTS[mood].progression === ARRANGEMENTS[nextMood].progression;
     mood = nextMood;
-    if (enabled) {
-      applyMix(0.22);
+    if (!enabled) return;
+    applyMix(0.22);
+    // Cada escena especial entra con su propio arreglo desde el primer acorde.
+    if (changesArrangement && !sameProgression && timerId !== null) {
+      stepIndex = 0;
+      startLoopNow();
     }
   };
 

@@ -47,6 +47,13 @@ export type Command = Base &
         title: string;
         time: string;
       }
+    | {
+        /** Llegada en la sala 3D: el jugador debe mirar y atender el canal. */
+        op: "arrive";
+        questionId: string;
+        channel: "ventanilla" | "intercom";
+        who: CastId;
+      }
     | { op: "inspect"; questionId: string }
     | {
         op: "choice";
@@ -61,6 +68,7 @@ export type Command = Base &
 export type BlockingOp =
   | "say"
   | "chapter"
+  | "arrive"
   | "inspect"
   | "choice"
   | "explain"

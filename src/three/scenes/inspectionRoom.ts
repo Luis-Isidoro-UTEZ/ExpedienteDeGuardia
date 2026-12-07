@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { TerminalApp } from "../../game/terminalApps";
 import {
   type CameraController,
   createCameraController,
@@ -8,6 +9,7 @@ import {
   type InteractableMetadata,
   type SoundCue,
 } from "../interaction";
+import { drawTerminalApp } from "../terminalScreens";
 
 export interface InspectionPoint {
   id: string;
@@ -30,6 +32,10 @@ export interface TerminalScreenContent {
   subheader: string;
   charges: string[];
   thirdPartyAlert: string;
+  /** Título de la ventana de la aplicación. */
+  window?: string;
+  /** Aplicación realista que ocupa la pantalla; sin ella se usa el registro simple. */
+  app?: TerminalApp;
 }
 
 export type AttentionTarget = "ventanilla" | "intercom" | "terminal" | null;
@@ -54,6 +60,14 @@ export interface MountInspectionRoomOptions {
   onReady?: () => void;
   onPointerLockChange?: (locked: boolean) => void;
   onPointerLockEscape?: () => void;
+  /**
+   * El jugador eligió un objeto que no corresponde al momento: la terminal
+   * mientras alguien espera en un canal, o un canal mientras falta revisar
+   * la terminal. La cámara no se mueve; la interfaz explica qué hacer.
+   */
+  onBlocked?: (
+    kind: "evidence" | "dossier" | "ventanilla" | "intercom",
+  ) => void;
 }
 
 export interface InspectionRoomController {
@@ -66,6 +80,8 @@ export interface InspectionRoomController {
   setAttentionTarget: (target: AttentionTarget) => void;
   setActiveChannel: (channel: "ventanilla" | "intercom") => void;
   setActive: (active: boolean, keepPointerLock?: boolean) => void;
+  /** Detiene el bucle de render mientras la sala está oculta tras la novela. */
+  setRendering: (enabled: boolean) => void;
   requestPointerLock: () => void;
   exitPointerLock: () => void;
   setMuted: (muted: boolean) => void;
@@ -392,6 +408,11 @@ function drawTerminalScreen(
 ): void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+
+  if (content.app) {
+    drawTerminalApp(ctx, canvas.width, canvas.height, content, state);
+    return;
+  }
 
   const width = canvas.width;
   const height = canvas.height;
@@ -1413,6 +1434,16 @@ export function mountInspectionRoom(
   let lastFocusedId: string | null = null;
   let pulseClock = 0;
 
+  /** Qué objetos responden según lo que reclama la atención ahora. */
+  const isBlocked = (kind: string): boolean => {
+    const waitingChannel =
+      attentionTarget === "ventanilla" || attentionTarget === "intercom";
+    if (kind === "ventanilla" || kind === "intercom")
+      return attentionTarget !== kind || activeChannel !== kind;
+    if (kind === "evidence" || kind === "dossier") return waitingChannel;
+    return false;
+  };
+
   const cameraController: CameraController = createCameraController({
     canvas,
     camera,
@@ -1456,11 +1487,7 @@ export function mountInspectionRoom(
     onPointerLockEscape: () => {
       options.onPointerLockEscape?.();
     },
-    shouldZoom: (meta) => {
-      if (meta.kind === "ventanilla") return activeChannel === "ventanilla";
-      if (meta.kind === "intercom") return activeChannel === "intercom";
-      return true;
-    },
+    shouldZoom: (meta) => !isBlocked(meta.kind),
     onFocusChange: (target) => {
       const nextId = target?.id ?? null;
       const terminalHovered = nextId === primaryEvidence.id;
@@ -1483,6 +1510,13 @@ export function mountInspectionRoom(
       options.onFocusChange?.(target);
     },
     onSelect: (meta) => {
+      if (isBlocked(meta.kind)) {
+        soundCue.play("click");
+        options.onBlocked?.(
+          meta.kind as "evidence" | "dossier" | "ventanilla" | "intercom",
+        );
+        return;
+      }
       if (meta.kind === "evidence") {
         terminalState.inspected = true;
         refreshTerminalVisuals();
@@ -1526,8 +1560,9 @@ export function mountInspectionRoom(
     }
   };
 
+  let renderingEnabled = true;
   const renderFrame = (now: number): void => {
-    if (disposed) return;
+    if (disposed || !renderingEnabled) return;
     const deltaSeconds = (now - lastTimestamp) / 1000;
     lastTimestamp = now;
     pulseClock += Math.min(Math.max(deltaSeconds, 0), 0.1);
@@ -1623,6 +1658,15 @@ export function mountInspectionRoom(
     },
     setActive: (active: boolean, keepPointerLock = false) => {
       cameraController.setActive(active, keepPointerLock);
+    },
+    setRendering: (enabled: boolean) => {
+      if (disposed || enabled === renderingEnabled) return;
+      renderingEnabled = enabled;
+      window.cancelAnimationFrame(animationFrameId);
+      if (enabled) {
+        lastTimestamp = performance.now();
+        animationFrameId = window.requestAnimationFrame(renderFrame);
+      }
     },
     requestPointerLock: () => {
       cameraController.requestPointerLock();

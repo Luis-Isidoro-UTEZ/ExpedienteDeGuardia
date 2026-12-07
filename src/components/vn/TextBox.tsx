@@ -18,32 +18,49 @@ export function useReveal(
   const [shown, setShown] = useState(text.length);
   const blipRef = useRef(onBlip);
   blipRef.current = onBlip;
+  // El contador y el temporizador viven en refs: completar la línea debe
+  // detener el temporizador, o el siguiente tic devolvería el texto a medias.
+  const countRef = useRef(text.length);
+  const timerRef = useRef<number | null>(null);
+  const stop = () => {
+    if (timerRef.current !== null) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  };
 
   useEffect(() => {
+    stop();
     const delay = charDelayMs(textSpeed);
     const reduced = window.matchMedia?.(
       "(prefers-reduced-motion: reduce)",
     ).matches;
     if (instant || delay === 0 || reduced) {
+      countRef.current = text.length;
       setShown(text.length);
       return;
     }
+    countRef.current = 0;
     setShown(0);
-    let count = 0;
-    const timer = window.setInterval(() => {
-      count = Math.min(text.length, count + 1);
-      setShown(count);
-      if (count % 6 === 0 && count < text.length) blipRef.current?.();
-      if (count >= text.length) window.clearInterval(timer);
+    timerRef.current = window.setInterval(() => {
+      countRef.current = Math.min(text.length, countRef.current + 1);
+      setShown(countRef.current);
+      if (countRef.current % 6 === 0 && countRef.current < text.length)
+        blipRef.current?.();
+      if (countRef.current >= text.length) stop();
     }, delay);
-    return () => window.clearInterval(timer);
+    return stop;
     // `key` distingue dos líneas con el mismo texto.
   }, [key, text, textSpeed, instant]);
 
   return {
     shown,
     done: shown >= text.length,
-    complete: () => setShown(text.length),
+    complete: () => {
+      stop();
+      countRef.current = text.length;
+      setShown(text.length);
+    },
   };
 }
 

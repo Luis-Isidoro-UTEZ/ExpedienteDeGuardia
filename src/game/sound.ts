@@ -13,7 +13,16 @@ export type SoundEffect =
   | "ring"
   | "intercomAnswer"
   | "typeBlip"
-  | "pause";
+  | "pause"
+  | "sceneEnter"
+  | "chapterStart"
+  | "resultGood"
+  | "resultBad"
+  | "streak"
+  | "clue"
+  | "verdictStamp"
+  | "emote"
+  | "endingFanfare";
 
 const AUDIO_FILES: Partial<Record<SoundEffect, string>> = {
   hover: "/audio/ui-hover.wav",
@@ -206,6 +215,42 @@ export function createGameSound(
     osc.stop(now + duration + 0.015);
   };
 
+  /** Barrido de ruido filtrado para transiciones de escena. */
+  const playWhoosh = (
+    ctx: AudioContext,
+    startOffset: number,
+    duration: number,
+    peakGain: number,
+    from: number,
+    to: number,
+  ): void => {
+    const scale = volumePercent / 100;
+    if (disposed || muted || scale <= 0.005) return;
+    const now = ctx.currentTime + startOffset;
+    const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const band = ctx.createBiquadFilter();
+    band.type = "bandpass";
+    band.Q.setValueAtTime(1.1, now);
+    band.frequency.setValueAtTime(from, now);
+    band.frequency.exponentialRampToValueAtTime(to, now + duration);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(
+      Math.max(0.0002, peakGain * scale),
+      now + duration * 0.45,
+    );
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    source.connect(band);
+    band.connect(gain);
+    gain.connect(ctx.destination);
+    source.start(now);
+  };
+
   const unlock = (): void => {
     if (disposed || muted || volumePercent <= 0) return;
     const ctx = ensureContext();
@@ -346,6 +391,66 @@ export function createGameSound(
       case "pause": {
         playTone(ctx, 440, 0, 0.07, 0.045, "sine");
         playTone(ctx, 330, 0.055, 0.09, 0.04, "sine");
+        break;
+      }
+      case "sceneEnter": {
+        // Pasar de la sala 3D a la conversación.
+        playWhoosh(ctx, 0, 0.42, 0.09, 600, 3200);
+        playTone(ctx, 659.25, 0.2, 0.18, 0.035, "sine");
+        break;
+      }
+      case "chapterStart": {
+        // Golpe grave y campana: se abre un expediente nuevo.
+        playTone(ctx, 98, 0, 0.6, 0.12, "sine");
+        playTone(ctx, 196, 0.01, 0.4, 0.05, "triangle");
+        playTone(ctx, 783.99, 0.12, 0.9, 0.04, "sine");
+        playTone(ctx, 1174.66, 0.16, 0.8, 0.025, "sine");
+        playWhoosh(ctx, 0, 0.5, 0.05, 2400, 300);
+        break;
+      }
+      case "resultGood": {
+        // Arpegio brillante en Do mayor con remate en la octava.
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          playTone(ctx, f, i * 0.07, 0.26, 0.07, "triangle");
+        });
+        playTone(ctx, 1567.98, 0.3, 0.5, 0.03, "sine");
+        break;
+      }
+      case "resultBad": {
+        // Dos notas que bajan con un golpe sordo.
+        playTone(ctx, 220, 0, 0.32, 0.08, "sawtooth");
+        playTone(ctx, 207.65, 0.16, 0.42, 0.07, "sawtooth");
+        playTone(ctx, 82.41, 0, 0.35, 0.12, "sine");
+        break;
+      }
+      case "streak": {
+        [880, 1108.73, 1318.51, 1760].forEach((f, i) => {
+          playTone(ctx, f, i * 0.045, 0.12, 0.04, "square");
+        });
+        break;
+      }
+      case "clue": {
+        playTone(ctx, 1318.51, 0, 0.12, 0.05, "triangle");
+        playTone(ctx, 1760, 0.07, 0.22, 0.045, "sine");
+        break;
+      }
+      case "verdictStamp": {
+        playWhoosh(ctx, 0, 0.18, 0.08, 3000, 500);
+        playTone(ctx, 73.42, 0.16, 0.4, 0.18, "sine");
+        playTone(ctx, 146.83, 0.16, 0.18, 0.08, "triangle");
+        break;
+      }
+      case "emote": {
+        playTone(ctx, jitter(880, 30), 0, 0.07, 0.035, "sine");
+        playTone(ctx, jitter(1174.66, 30), 0.05, 0.08, 0.03, "sine");
+        break;
+      }
+      case "endingFanfare": {
+        [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          playTone(ctx, f, i * 0.11, 0.5, 0.06, "triangle");
+        });
+        playTone(ctx, 130.81, 0, 1.2, 0.1, "sine");
+        playTone(ctx, 1567.98, 0.6, 1.1, 0.03, "sine");
         break;
       }
     }

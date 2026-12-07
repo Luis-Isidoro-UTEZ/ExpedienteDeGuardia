@@ -6,7 +6,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <h1>Reglas</h1>
   <p>Eres analista de soporte técnico en Mini Súper La Jacaranda. Mar supervisa al personal de caja e Inés revisa el software contigo. Tu trabajo consiste en contrastar los registros y controlar quién recibe una copia. En un reporte laboral, Mar acompaña a la persona afectada y Recursos Humanos atiende la denuncia.</p>
   <ol>
-    <li>Atiende la ventanilla o el intercomunicador. Haz clic, pulsa Enter o Espacio para avanzar el diálogo; el primer toque completa la línea y el segundo pasa a la siguiente.</li>
+    <li>Cuando suene el intercomunicador o toquen la ventanilla, gira en la sala y atiende el canal correcto: el intercom está a tu derecha y la ventanilla a tu izquierda. También puedes usar el botón «Contestar» o «Atender».</li>
+    <li>Haz clic, pulsa Enter o Espacio para avanzar el diálogo; el primer toque completa la línea y el segundo pasa a la siguiente.</li>
     <li>En cada expediente, examina la terminal y registra una pista. Arrastra la vista o enfoca la sala con Tab, usa las flechas y pulsa Enter. También puedes elegir «Ver la evidencia como texto».</li>
     <li>Elige qué le dirás a la persona que tienes enfrente o al otro lado de la línea, con el ratón o con las teclas 1 y 2. Escucha su respuesta. La hoja de explicación te muestra qué pasó después y por qué importa tu decisión.</li>
   </ol>
@@ -16,6 +17,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <li>Rueda hacia arriba, <kbd>L</kbd> o <kbd>RePág</kbd> abren el historial de lo que se ha dicho.</li>
     <li>Mantén <kbd>Ctrl</kbd> para saltar el texto ya leído; <kbd>A</kbd> activa el avance automático.</li>
     <li><kbd>F5</kbd> guarda y <kbd>F9</kbd> carga la partida rápida. La partida también se guarda sola al abrir cada expediente y antes de cada decisión.</li>
+  </ul>
+  <h2>Puntuación</h2>
+  <ul>
+    <li>Cada decisión defendible suma 100 puntos; si usaste la pista de la terminal, suma 50 más.</li>
+    <li>Las decisiones defendibles seguidas forman una racha que suma 25 puntos por paso.</li>
+    <li>La confianza del equipo empieza en 50 %, sube 8 con cada decisión defendible y baja 12 con cada decisión con riesgo.</li>
+    <li>Cada dictamen asigna un rango de S a C según tus decisiones defendibles.</li>
   </ul>
   <p>La campaña reúne 40 decisiones. La demostración recorre una decisión completa y tiene su propia bitácora. El banco permite consultar cualquier ficha por separado.</p>
   <a class="btn-link" href="/jugar/">Iniciar turno</a>

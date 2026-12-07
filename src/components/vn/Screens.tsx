@@ -8,6 +8,7 @@ import {
 import type { SoundEffect } from "../../game/sound";
 import type { Choice, Question } from "../../game/types";
 import type { Ending } from "../../vn/endings";
+import { rankOf, type Score, type ScoreStep } from "../../vn/score";
 
 function fichaUrl(question: Question) {
   return `/preguntas/u${question.unit}/${question.id.toLowerCase()}/`;
@@ -17,6 +18,27 @@ function fichaUrl(question: Question) {
  * Evita que la misma pulsación que hizo aparecer una pantalla la active:
  * Espacio activa los botones al soltarse y el foco llega antes.
  */
+/** Cuenta de 0 al valor final en ~0.9 s; sin animación si se pide movimiento reducido. */
+function useCountUp(target: number, delayMs = 250) {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setValue(target);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now() + delayMs;
+    const tick = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / 900));
+      setValue(Math.round(target * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, delayMs]);
+  return value;
+}
+
 function useArmed(delayMs = 350) {
   const since = useRef(0);
   useEffect(() => {
@@ -140,6 +162,7 @@ export function ChoiceMenu({
 interface ExplainCardProps {
   question: Question;
   choice: Choice;
+  step?: ScoreStep;
   onContinue: () => void;
   onSound: (effect: SoundEffect) => void;
 }
@@ -147,6 +170,7 @@ interface ExplainCardProps {
 export function ExplainCard({
   question,
   choice,
+  step,
   onContinue,
   onSound,
 }: ExplainCardProps) {
@@ -156,7 +180,30 @@ export function ExplainCard({
   useEffect(() => ref.current?.focus(), [question.id]);
   const other = question.choices.find((c) => c.id !== choice.id);
   return (
-    <section class="vn-explain" aria-labelledby={`explain-${question.id}`}>
+    <section
+      class={`vn-explain ${choice.defensible ? "is-ok" : "is-risk"}`}
+      aria-labelledby={`explain-${question.id}`}
+    >
+      <div class="vn-result-flash" aria-hidden="true" />
+      {step && (
+        <ul class="vn-result-chips" aria-label="Resultado de la decisión">
+          <li class={step.defensible ? "is-ok" : "is-risk"}>
+            {step.defensible ? `+${step.points} pts` : "0 pts"}
+          </li>
+          {step.clueBonus > 0 && (
+            <li class="is-clue">Pista usada +{step.clueBonus}</li>
+          )}
+          {step.streakBonus > 0 && (
+            <li class="is-streak">
+              Racha ×{step.streak} +{step.streakBonus}
+            </li>
+          )}
+          <li class={step.trustDelta >= 0 ? "is-ok" : "is-risk"}>
+            Confianza {step.trustDelta >= 0 ? "+" : ""}
+            {step.trustDelta} %
+          </li>
+        </ul>
+      )}
       <article class={`vn-paper ${choice.defensible ? "is-ok" : "is-risk"}`}>
         <span class="vn-stamp" aria-hidden="true">
           {choice.defensible ? "Defendible" : "Con riesgo"}
@@ -230,18 +277,32 @@ export function ExplainCard({
 interface VerdictProps {
   dossier: Dossier;
   log: Entry[];
+  score: Score;
   demo: boolean;
   onContinue: () => void;
+  onSound: (effect: SoundEffect) => void;
 }
 
 export function VerdictScreen({
   dossier,
   log,
+  score,
   demo,
   onContinue,
+  onSound,
 }: VerdictProps) {
   const entries = dossierEntries(dossier, log);
   const supported = countSupported(entries);
+  const ids = new Set<string>(entries.map((e) => e.question.id));
+  const dossierPoints = score.steps
+    .filter((step) => ids.has(step.questionId))
+    .reduce((sum, step) => sum + step.points, 0);
+  const shown = useCountUp(dossierPoints);
+  const rank = rankOf(supported, entries.length);
+  useEffect(() => {
+    const timer = window.setTimeout(() => onSound("verdictStamp"), 1250);
+    return () => window.clearTimeout(timer);
+  }, [onSound]);
   const decisive = entries.find((e) => e.evidenceId);
   const ref = useRef<HTMLButtonElement>(null);
   const armed = useArmed();
@@ -259,6 +320,13 @@ export function VerdictScreen({
             <small>/{entries.length}</small>
           </strong>
           <span>decisiones defendibles</span>
+          <span class="vn-verdict-points">
+            <b>{shown}</b> pts
+          </span>
+          <span class={`vn-rank is-${rank.letter.toLowerCase()}`}>
+            <b>{rank.letter}</b>
+            {rank.title}
+          </span>
         </div>
         {decisive && (
           <div class="vn-verdict-clue">
@@ -304,6 +372,7 @@ interface EndingProps {
   ending: Ending;
   dossiers: Dossier[];
   log: Entry[];
+  score: Score;
   unlocked: number;
   totalEndings: number;
   demo: boolean;
@@ -312,8 +381,10 @@ interface EndingProps {
 }
 
 export function EndingScreen(props: EndingProps) {
-  const { ending, dossiers, log, demo } = props;
+  const { ending, dossiers, log, demo, score } = props;
   const supported = countSupported(log);
+  const rank = rankOf(supported, log.length);
+  const shown = useCountUp(score.points, 600);
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
@@ -327,6 +398,26 @@ export function EndingScreen(props: EndingProps) {
       <p class="vn-ending-score">
         <strong>{supported}</strong> de {log.length} decisiones defendibles
       </p>
+      <dl class="vn-ending-stats">
+        <div>
+          <dt>Puntos</dt>
+          <dd>{shown}</dd>
+        </div>
+        <div>
+          <dt>Mejor racha</dt>
+          <dd>×{score.bestStreak}</dd>
+        </div>
+        <div>
+          <dt>Confianza</dt>
+          <dd>{score.trust} %</dd>
+        </div>
+        <div class={`is-rank is-${rank.letter.toLowerCase()}`}>
+          <dt>Rango</dt>
+          <dd>
+            {rank.letter} · {rank.title}
+          </dd>
+        </div>
+      </dl>
       {!demo && (
         <ul class="vn-ending-list">
           {dossiers.map((dossier) => {

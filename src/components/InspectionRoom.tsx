@@ -8,6 +8,7 @@ import type {
   TerminalScreenContent,
 } from "../three/scenes/inspectionRoom";
 import LoadingScreen from "./LoadingScreen";
+import TerminalAppView from "./TerminalAppView";
 
 export type RoomMode = "arrival" | "inspect" | "free";
 
@@ -24,6 +25,8 @@ interface Props {
   attentionTarget: AttentionTarget;
   activeChannel: "ventanilla" | "intercom";
   speakerName: string;
+  /** Texto del aviso lateral durante la llegada; por defecto, el canal. */
+  arrivalCue?: string;
   muted: boolean;
   sfxVolume?: number;
   textMode: boolean;
@@ -53,6 +56,7 @@ export default function InspectionRoom({
   attentionTarget,
   activeChannel,
   speakerName,
+  arrivalCue,
   muted,
   sfxVolume = 85,
   textMode,
@@ -78,6 +82,8 @@ export default function InspectionRoom({
   attentionRef.current = attentionTarget;
   const activeChannelRef = useRef<"ventanilla" | "intercom">(activeChannel);
   activeChannelRef.current = activeChannel;
+  const speakerRef = useRef(speakerName);
+  speakerRef.current = speakerName;
   const callbacksRef = useRef({
     onAttendVentanilla,
     onAttendIntercom,
@@ -213,6 +219,32 @@ export default function InspectionRoom({
               callbacksRef.current.onAttendIntercom();
             }, 240);
           },
+          onBlocked: (kind) => {
+            if (!mounted) return;
+            callbacksRef.current.onUserGesture?.();
+            const channel = activeChannelRef.current;
+            const waiting = attentionRef.current;
+            const who = speakerRef.current;
+            const channelName =
+              channel === "intercom" ? "el intercomunicador" : "la ventanilla";
+            if (kind === "evidence" || kind === "dossier") {
+              setWrongChannelMsg(
+                `${who} está esperando · Primero atiende ${channelName}.`,
+              );
+            } else if (waiting === "terminal" && kind === channel) {
+              setWrongChannelMsg(
+                `${who} espera tu respuesta · Antes revisa la terminal.`,
+              );
+            } else if (kind === "ventanilla") {
+              setWrongChannelMsg(
+                "Nadie espera en la ventanilla · Contesta el intercomunicador a tu derecha.",
+              );
+            } else {
+              setWrongChannelMsg(
+                "La línea del intercom está libre · Atiende la ventanilla a tu izquierda.",
+              );
+            }
+          },
           onFocusChange: (target) => {
             if (!mounted) return;
             setFocused(target);
@@ -270,6 +302,10 @@ export default function InspectionRoom({
   useEffect(() => {
     if (ready) controller.current?.setSfxVolume(sfxVolume);
   }, [sfxVolume, ready]);
+
+  useEffect(() => {
+    if (ready) controller.current?.setRendering(active);
+  }, [active, ready]);
 
   useEffect(() => {
     if (ready) controller.current?.setAttentionTarget(attentionTarget);
@@ -366,6 +402,23 @@ export default function InspectionRoom({
     !dossierPeek &&
     !transitioningOut;
 
+  // Etiqueta honesta cuando el objeto apuntado no responde en este momento.
+  const blockedVerb = !focused
+    ? null
+    : roomMode === "arrival" &&
+        (focused.kind === "evidence" || focused.kind === "dossier")
+      ? `Primero atiende a ${speakerName}`
+      : roomMode === "arrival" &&
+          (focused.kind === "ventanilla" || focused.kind === "intercom") &&
+          focused.kind !== attentionTarget
+        ? "Nadie espera aquí"
+        : roomMode === "inspect" &&
+            (focused.kind === "ventanilla" || focused.kind === "intercom")
+          ? focused.kind === activeChannel
+            ? "Primero revisa la terminal"
+            : "Nadie espera aquí"
+          : null;
+
   const isAmberTarget =
     focused && (focused.kind === "ventanilla" || focused.kind === "dossier");
 
@@ -456,7 +509,7 @@ export default function InspectionRoom({
             focused?.kind !== "ventanilla" && (
               <div class="edge-cue is-left" aria-hidden="true">
                 <span class="edge-arrow">‹</span>
-                <span>Tocan la ventanilla</span>
+                <span>{arrivalCue ?? "Tocan la ventanilla"}</span>
               </div>
             )}
 
@@ -465,7 +518,7 @@ export default function InspectionRoom({
             attentionTarget === "intercom" &&
             focused?.kind !== "intercom" && (
               <div class="edge-cue is-right" aria-hidden="true">
-                <span>Suena el intercom</span>
+                <span>{arrivalCue ?? "Suena el intercom"}</span>
                 <span class="edge-arrow">›</span>
               </div>
             )}
@@ -498,10 +551,16 @@ export default function InspectionRoom({
               aria-hidden="true"
             >
               <span class="tooltip-noun">{focused.noun}</span>
-              <span class="tooltip-action">
-                <kbd>{focused.keyHint}</kbd>
-                <strong>{focused.verb}</strong>
-              </span>
+              {blockedVerb ? (
+                <span class="tooltip-action is-blocked">
+                  <strong>{blockedVerb}</strong>
+                </span>
+              ) : (
+                <span class="tooltip-action">
+                  <kbd>{focused.keyHint}</kbd>
+                  <strong>{focused.verb}</strong>
+                </span>
+              )}
             </div>
           )}
 
@@ -618,7 +677,40 @@ export default function InspectionRoom({
         </div>
       )}
 
-      {active && (textMode || failed) && (
+      {active && (textMode || failed) && roomMode === "arrival" && (
+        <section class="inspection-hud" aria-label="Llegada">
+          <div class="terminal-card">
+            <p class="section-kebab">
+              {time} · {dossierTitle}
+            </p>
+            <h2 ref={fallback} tabIndex={-1}>
+              {arrivalCue ?? speakerName}
+            </h2>
+            {failed && (
+              <p class="status-banner">
+                La sala 3D no está disponible en este dispositivo.
+              </p>
+            )}
+          </div>
+          <div class="hud-controls">
+            <button
+              type="button"
+              class="btn-primary btn-amber"
+              onClick={() => {
+                onCloseTextMode();
+                onReturnToConversation();
+              }}
+            >
+              {activeChannel === "intercom"
+                ? "Contestar el intercomunicador"
+                : "Atender"}{" "}
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </section>
+      )}
+
+      {active && (textMode || failed) && roomMode !== "arrival" && (
         <section
           class="inspection-hud"
           aria-label="Ficha textual equivalente de evidencia"
@@ -636,19 +728,28 @@ export default function InspectionRoom({
                 contiene exactamente la misma evidencia.
               </p>
             )}
-            <p class="terminal-header">{terminal.header}</p>
-            <p class="terminal-subheader">{terminal.subheader}</p>
-            <ul class="terminal-charges">
-              {terminal.charges.map((line) => (
-                <li key={line}>
-                  <code>{line}</code>
-                </li>
-              ))}
-            </ul>
-            <div class="terminal-alert" role="note">
-              <p class="alert-label">Dato relevante del registro</p>
-              <p class="alert-text">{terminal.thirdPartyAlert}</p>
-            </div>
+            {terminal.app ? (
+              <TerminalAppView
+                app={terminal.app}
+                title={terminal.window ?? terminal.header}
+              />
+            ) : (
+              <>
+                <p class="terminal-header">{terminal.header}</p>
+                <p class="terminal-subheader">{terminal.subheader}</p>
+                <ul class="terminal-charges">
+                  {terminal.charges.map((line) => (
+                    <li key={line}>
+                      <code>{line}</code>
+                    </li>
+                  ))}
+                </ul>
+                <div class="terminal-alert" role="note">
+                  <p class="alert-label">Dato relevante del registro</p>
+                  <p class="alert-text">{terminal.thirdPartyAlert}</p>
+                </div>
+              </>
+            )}
             <p class="confirm-text">{evidence.finding}</p>
           </div>
           <div class="hud-controls">

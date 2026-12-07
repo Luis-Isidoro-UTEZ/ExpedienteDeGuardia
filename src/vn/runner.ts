@@ -92,12 +92,13 @@ export function settle(script: Script, start: VnState): Settled {
   return { state, effects };
 }
 
-/** Avanza tras una línea, una tarjeta, una explicación o un dictamen. */
+/** Avanza tras una línea, una tarjeta, una llegada atendida, una explicación o un dictamen. */
 export function proceed(script: Script, state: VnState): Settled {
   const command = current(script, state);
   if (
     command.op !== "say" &&
     command.op !== "chapter" &&
+    command.op !== "arrive" &&
     command.op !== "explain" &&
     command.op !== "verdict"
   )

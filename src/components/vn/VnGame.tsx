@@ -22,6 +22,7 @@ import {
   restore,
   settle,
 } from "../../vn/runner";
+import { scoreOf } from "../../vn/score";
 import {
   deleteSave,
   loadPersistent,
@@ -92,11 +93,6 @@ export default function VnGame({
     () => new Map(questions.map((q) => [q.id as string, q])),
     [questions],
   );
-  const dossierByQuestion = useMemo(() => {
-    const map = new Map<string, Dossier>();
-    for (const d of dossiers) for (const q of d.questions) map.set(q.id, d);
-    return map;
-  }, [dossiers]);
 
   const [vn, setVn] = useState<VnState>(() =>
     initialSave
@@ -135,8 +131,8 @@ export default function VnGame({
 
   // Música según el estado del guion.
   useEffect(() => {
-    setMood(command.op === "ending" ? "menu" : vn.mood);
-  }, [vn.mood, command.op, setMood]);
+    setMood(vn.mood);
+  }, [vn.mood, setMood]);
 
   /* ----------------------------- Revelado ----------------------------- */
   const sayText = command.op === "say" ? command.text : "";
@@ -287,6 +283,19 @@ export default function VnGame({
     [vn.answers, questions],
   );
   const ending = command.op === "ending" ? pickEnding(log, demo) : null;
+  const score = useMemo(() => scoreOf(log), [log]);
+
+  // Resultado de cada decisión: sonido de acierto o de riesgo y, si hay
+  // racha, un remate.
+  useEffect(() => {
+    if (command.op !== "explain") return;
+    const step = score.steps.find((s) => s.questionId === command.questionId);
+    if (!step) return;
+    playSound(step.defensible ? "resultGood" : "resultBad");
+    if (step.streak < 2) return;
+    const timer = window.setTimeout(() => playSound("streak"), 480);
+    return () => window.clearTimeout(timer);
+  }, [command.id]);
   useEffect(() => {
     if (!ending || demo || persistent.current.endings.includes(ending.id))
       return;
@@ -337,12 +346,13 @@ export default function VnGame({
           setOverlay(null);
         } else if (hideUi) {
           setHideUi(false);
-        } else if (command.op !== "inspect") {
+        } else if (command.op !== "inspect" && command.op !== "arrive") {
           openOverlay("menu");
         }
         return;
       }
-      if (overlay || command.op === "inspect") return;
+      if (overlay || command.op === "inspect" || command.op === "arrive")
+        return;
       if (event.key === "Control") {
         if (!event.repeat) setSkipping(true);
         return;
@@ -501,11 +511,54 @@ export default function VnGame({
   ];
 
   /* ------------------------------ Escena ------------------------------ */
+  // La sala 3D vive durante todo el expediente: se carga mientras corre la
+  // apertura y solo se muestra en la llegada de cada personaje y en la
+  // investigación. Oculta, deja de renderizar.
+  const roomDossier = dossiers.find((d) => `exp:${d.unit}` === vn.chapter);
+  const roomQuestion = roomDossier?.questions.find((q) => q.evidence);
   const inspectQuestion =
     command.op === "inspect" ? questionById.get(command.questionId) : undefined;
-  const inspectDossier = inspectQuestion
-    ? dossierByQuestion.get(inspectQuestion.id)
-    : undefined;
+  const arriveQuestion =
+    command.op === "arrive" ? questionById.get(command.questionId) : undefined;
+  const roomVisible = command.op === "arrive" || command.op === "inspect";
+  const roomFocus = inspectQuestion ?? arriveQuestion;
+  const roomSpeaker = roomFocus ? speakerFor(roomFocus) : null;
+  const roomChannel: "ventanilla" | "intercom" =
+    command.op === "arrive"
+      ? command.channel
+      : roomFocus && roomDossier
+        ? channelFor(
+            roomDossier,
+            speakerFor(roomFocus),
+            roomDossier.questions.indexOf(roomFocus),
+          )
+        : "ventanilla";
+  const arrivalCue =
+    command.op !== "arrive" || !roomSpeaker
+      ? undefined
+      : command.channel === "intercom"
+        ? `${roomSpeaker.name} llama por el intercom`
+        : roomSpeaker.id === "Inés"
+          ? "Inés toca la puerta"
+          : `${roomSpeaker.name} toca la ventanilla`;
+  const attend = useCallback(() => {
+    if (current(script, vn).op !== "arrive") return;
+    apply(proceed(script, vn));
+  }, [script, vn, apply]);
+
+  // Mientras nadie conteste, el canal vuelve a sonar y se impacienta.
+  useEffect(() => {
+    if (command.op !== "arrive" || overlay) return;
+    let repeats = 0;
+    const effect: SoundEffect =
+      command.channel === "intercom" ? "ring" : "knock";
+    const timer = window.setInterval(() => {
+      repeats += 1;
+      playSound(effect === "knock" && repeats >= 2 ? "knockInsistent" : effect);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [command, overlay, playSound]);
+
   const choiceQuestion =
     command.op === "choice" || command.op === "explain"
       ? questionById.get(command.questionId)
@@ -535,26 +588,33 @@ export default function VnGame({
 
   return (
     <div class="vn-root">
-      {inspectQuestion?.evidence && inspectDossier && (
-        <div class="vn-investigation">
+      {roomDossier && roomQuestion?.evidence && (
+        <div class={`vn-investigation ${roomVisible ? "" : "is-hidden"}`}>
           <InspectionRoom
-            key={inspectQuestion.id}
-            evidence={inspectQuestion.evidence}
-            dossierCode={`EXP. ${inspectQuestion.id}`}
-            dossierTitle={inspectDossier.title}
-            time={inspectDossier.time}
-            terminal={inspectDossier.terminal}
-            active={!overlay}
+            key={roomDossier.unit}
+            evidence={roomQuestion.evidence}
+            dossierCode={`EXP. ${roomQuestion.id}`}
+            dossierTitle={roomDossier.title}
+            time={roomDossier.time}
+            terminal={roomDossier.terminal}
+            active={roomVisible && !overlay}
             paused={Boolean(overlay)}
-            roomMode="inspect"
-            objectiveHint={`Investigación · Revisa la terminal: ${inspectQuestion.evidence.label}`}
-            attentionTarget="terminal"
-            activeChannel={channelFor(
-              inspectDossier,
-              speakerFor(inspectQuestion),
-              inspectDossier.questions.indexOf(inspectQuestion),
-            )}
-            speakerName={speakerFor(inspectQuestion).name}
+            roomMode={command.op === "arrive" ? "arrival" : "inspect"}
+            objectiveHint={
+              command.op === "arrive"
+                ? `${arrivalCue ?? "Te buscan"} · Gira ${
+                    command.channel === "intercom"
+                      ? "a la derecha"
+                      : "a la izquierda"
+                  } y haz clic para atender`
+                : `Investigación · Revisa la terminal: ${roomQuestion.evidence.label}`
+            }
+            attentionTarget={
+              command.op === "arrive" ? command.channel : "terminal"
+            }
+            activeChannel={roomChannel}
+            speakerName={roomSpeaker?.name ?? ""}
+            arrivalCue={arrivalCue}
             muted={preferences.sfxVolume <= 0}
             sfxVolume={preferences.sfxVolume}
             textMode={textMode}
@@ -562,18 +622,17 @@ export default function VnGame({
             onCloseTextMode={() => setTextMode(false)}
             onOpenPause={() => openOverlay("menu")}
             onInspect={(evidenceId) => {
-              playSound("evidence");
+              playSound("clue");
               setTextMode(false);
-              apply(
-                inspect(script, vn, evidenceId, inspectQuestion.evidence?.id),
-              );
+              notify(`Pista registrada · ${roomQuestion.evidence?.label}`);
+              apply(inspect(script, vn, evidenceId, roomQuestion.evidence?.id));
             }}
-            onAttendVentanilla={() => {}}
-            onAttendIntercom={() => {}}
-            onReturnToConversation={() => {}}
+            onAttendVentanilla={attend}
+            onAttendIntercom={attend}
+            onReturnToConversation={attend}
             onUserGesture={unlockAudio}
           />
-          {!textMode && !overlay && (
+          {command.op === "inspect" && !textMode && !overlay && (
             <button
               type="button"
               class="vn-investigation-text"
@@ -588,7 +647,7 @@ export default function VnGame({
         </div>
       )}
 
-      {command.op !== "inspect" && (
+      {!roomVisible && (
         // biome-ignore lint/a11y/useKeyWithClickEvents: avanzar con clic es el gesto clásico; Espacio y Enter hacen lo mismo desde el teclado global.
         // biome-ignore lint/a11y/noStaticElementInteractions: el cuadro del escenario es la superficie de lectura.
         <div
@@ -620,6 +679,11 @@ export default function VnGame({
             bg={vn.bg}
             actor={vn.cast}
             speaking={speaking}
+            lineKey={command.id}
+            listening={
+              command.op === "say" && command.who === "tu" && vn.cast !== null
+            }
+            onEmote={() => playSound("emote")}
             dimmed={
               command.op === "choice" ||
               command.op === "explain" ||
@@ -636,6 +700,26 @@ export default function VnGame({
                 <span class="vn-hud-progress">
                   {vn.answers.length}/{questions.length}
                 </span>
+              )}
+              {score.steps.length > 0 && (
+                <span
+                  class="vn-hud-trust"
+                  title="Confianza del equipo en tus decisiones"
+                >
+                  Confianza
+                  <i aria-hidden="true">
+                    <b style={{ width: `${score.trust}%` }} />
+                  </i>
+                  {score.trust} %
+                </span>
+              )}
+              {score.streak >= 2 && (
+                <span class="vn-hud-streak" key={score.streak}>
+                  Racha ×{score.streak}
+                </span>
+              )}
+              {score.steps.length > 0 && (
+                <span class="vn-hud-points">{score.points} pts</span>
               )}
               {skipping && <span class="vn-hud-flag">Saltando ▸▸</span>}
               {auto && <span class="vn-hud-flag">Auto</span>}
@@ -685,6 +769,7 @@ export default function VnGame({
             <ExplainCard
               question={choiceQuestion}
               choice={explainChoice}
+              step={score.steps.find((x) => x.questionId === choiceQuestion.id)}
               onSound={playSound}
               onContinue={() => {
                 playSound("dialogue");
@@ -697,6 +782,8 @@ export default function VnGame({
             <VerdictScreen
               dossier={verdictDossier}
               log={log}
+              score={score}
+              onSound={playSound}
               demo={demo}
               onContinue={() => {
                 playSound("dossier");
@@ -710,6 +797,7 @@ export default function VnGame({
               ending={ending}
               dossiers={dossiers}
               log={log}
+              score={score}
               demo={demo}
               unlocked={unlocked.length}
               totalEndings={endings.length}

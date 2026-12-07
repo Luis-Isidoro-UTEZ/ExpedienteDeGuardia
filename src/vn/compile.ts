@@ -50,7 +50,7 @@ export function compileScript(dossiers: Dossier[], demo = false): Script {
   };
 
   emit("inicio", { op: "label" });
-  emit(null, { op: "music", mood: "room" });
+  emit(null, { op: "music", mood: "intro" });
   emit(null, { op: "bg", bg: "exterior" });
   (demo ? PROLOGUE_DEMO : PROLOGUE_CAMPAIGN).forEach((text, i) => {
     // La primera línea presenta la tienda desde fuera; el resto ocurre en la sala.
@@ -63,7 +63,7 @@ export function compileScript(dossiers: Dossier[], demo = false): Script {
     emit(chapterId, { op: "label" });
     emit(null, { op: "hide" });
     emit(null, { op: "music", mood: "room" });
-    emit(null, { op: "sfx", effect: "dossier" });
+    emit(null, { op: "sfx", effect: "chapterStart" });
     emit(`${chapterId}:titulo`, {
       op: "chapter",
       unit: dossier.unit,
@@ -87,10 +87,11 @@ export function compileScript(dossiers: Dossier[], demo = false): Script {
 
     emit(null, { op: "hide" });
     emit(null, { op: "bg", bg: "sala" });
-    emit(null, { op: "music", mood: "room" });
-    emit(null, { op: "sfx", effect: "dossier" });
+    emit(null, { op: "music", mood: "verdict" });
+    emit(null, { op: "sfx", effect: "verdictStamp" });
     emit(`${chapterId}:dictamen`, { op: "verdict", unit: dossier.unit });
     if (!demo) {
+      emit(null, { op: "music", mood: "room" });
       emit(`${chapterId}:relevo`, {
         op: "say",
         who: "narrador",
@@ -102,7 +103,8 @@ export function compileScript(dossiers: Dossier[], demo = false): Script {
   emit("final", { op: "label" });
   emit(null, { op: "hide" });
   emit(null, { op: "bg", bg: "exterior" });
-  emit(null, { op: "music", mood: "menu" });
+  emit(null, { op: "music", mood: "intro" });
+  emit(null, { op: "sfx", effect: "endingFanfare" });
   emit("final:cierre", { op: "ending" });
 
   const index = new Map<string, number>();
@@ -141,31 +143,34 @@ function compileQuestion(
   const bg = backgroundFor(dossier, question, questionIndex);
   const call = bg === "intercom";
   const qid = question.id;
+  const channel = channelFor(dossier, speaker, questionIndex);
 
   emit(qid, { op: "label" });
   if (stageKey(dossier, question, questionIndex) !== previousStage) {
     emit(null, { op: "hide" });
-    if (call) {
-      emit(null, { op: "sfx", effect: "ring" });
-      emit(`${qid}:aviso`, {
-        op: "say",
-        who: "narrador",
-        text: `Suena el intercomunicador. En la pantalla aparece: ${speaker.name}.`,
-      });
-      emit(null, { op: "sfx", effect: "intercomAnswer" });
-    } else {
-      emit(null, { op: "sfx", effect: "knock" });
-      emit(`${qid}:aviso`, {
-        op: "say",
-        who: "narrador",
-        text:
-          speaker.id === "Inés"
-            ? "Alguien toca el marco de la puerta. Es Inés, con la tableta bajo el brazo."
-            : `Tocan el vidrio de la ventanilla. ${speaker.name} te hace una seña.`,
-      });
-    }
+    // La llegada se juega en la sala 3D: suena el canal y el jugador tiene
+    // que girar y atenderlo. La narración llega después de contestar.
+    emit(null, { op: "bg", bg: "sala" });
+    emit(null, { op: "music", mood: "arrival" });
+    emit(null, { op: "sfx", effect: call ? "ring" : "knock" });
+    emit(`${qid}:llegada`, {
+      op: "arrive",
+      questionId: qid,
+      channel,
+      who,
+    });
+    emit(null, { op: "sfx", effect: "sceneEnter" });
     emit(null, { op: "bg", bg });
     emit(null, { op: "music", mood: "dialogue" });
+    emit(`${qid}:aviso`, {
+      op: "say",
+      who: "narrador",
+      text: call
+        ? `Descuelgas el intercomunicador. En la pantalla aparece: ${speaker.name}.`
+        : speaker.id === "Inés"
+          ? "Abres la puerta del cuarto de TI. Es Inés, con la tableta bajo el brazo."
+          : `Abres la ventanilla. ${speaker.name} se acerca al vidrio.`,
+    });
   }
   emit(null, { op: "show", who, expr: "neutral", call });
   emit(`${qid}:pregunta`, { op: "say", who: "tu", text: question.leadIn });
@@ -207,10 +212,6 @@ function compileQuestion(
     const branch = `${qid}:${choice.id}`;
     emit(branch, { op: "label" });
     emit(`${branch}:replica`, { op: "say", who: "tu", text: choice.line });
-    emit(null, {
-      op: "sfx",
-      effect: choice.defensible ? "decisionOk" : "decisionWarn",
-    });
     emit(null, {
       op: "show",
       who,

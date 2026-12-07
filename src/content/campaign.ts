@@ -141,6 +141,61 @@ const briefs: Omit<Dossier, "questions">[] = [
       ],
       thirdPartyAlert:
         "SOLICITUD REGISTRADA: La cajera pidió que dejaran de usarlo.",
+      window: "Chat del equipo · #caja-turnos",
+      app: {
+        kind: "chat",
+        workspace: "Equipo Jacaranda",
+        channel: "caja-turnos",
+        channels: ["avisos", "caja-turnos", "almacen", "cambios-de-turno"],
+        members: 14,
+        banner: "Extracto para Recursos Humanos · acceso restringido",
+        messages: [
+          {
+            day: "Turno 1 · lunes",
+            author: "Beto · Caja 03",
+            color: "#38bdf8",
+            time: "08:42",
+            text: "Ya llegó la Lenta 🐢 abran otra caja jaja",
+            reactions: [
+              { emoji: "😂", count: 4 },
+              { emoji: "🐢", count: 2 },
+            ],
+          },
+          {
+            author: "Dani · Almacén",
+            color: "#a3e635",
+            time: "08:43",
+            text: "jajaja la fila llega hasta refrigerados",
+            reactions: [{ emoji: "💀", count: 3 }],
+          },
+          {
+            author: "Lupita · Caja 02",
+            color: "#f472b6",
+            time: "08:51",
+            text: "Les pedí que ya no me digan así. Por favor, ya no.",
+            highlight: true,
+          },
+          {
+            day: "Turno 2 · miércoles",
+            author: "Rafa · Caja 01",
+            color: "#fb923c",
+            time: "14:05",
+            text: "¿Quién cubre a la Lenta en la comida? Así cerramos mañana 🐢",
+            reactions: [{ emoji: "😂", count: 5 }],
+          },
+          {
+            day: "Turno 3 · hoy",
+            author: "Beto · Caja 03",
+            color: "#38bdf8",
+            time: "18:51",
+            text: "La Lenta otra vez en la 02 🐢🐢🐢 reenvíenlo",
+            reactions: [
+              { emoji: "😂", count: 6 },
+              { emoji: "🔁", count: 2 },
+            ],
+          },
+        ],
+      },
     },
   },
   {
@@ -162,6 +217,46 @@ const briefs: Omit<Dossier, "questions">[] = [
       ],
       thirdPartyAlert:
         "AVISO: Sofía M. · Tel. 777-019-4821 · Pedido #4815 (sin relación)",
+      window: "PuntoVenta · Caja 02 · Corte del turno",
+      app: {
+        kind: "pos",
+        store: "Mini Súper La Jacaranda",
+        register: "Caja 02 · Turno vespertino",
+        folio: "Folio #4821",
+        rows: [
+          {
+            time: "19:13",
+            concept: "Venta · 14 artículos",
+            card: "—",
+            amount: "$840.00",
+            status: "Registrada",
+          },
+          {
+            time: "19:14",
+            concept: "Cargo con tarjeta",
+            card: "**** 3910",
+            amount: "$840.00",
+            status: "Aprobado",
+          },
+          {
+            time: "19:14",
+            concept: "Cargo con tarjeta",
+            card: "**** 3910",
+            amount: "$840.00",
+            status: "Aprobado · repetido",
+            flag: true,
+          },
+        ],
+        summary: [
+          { label: "Total de la venta", value: "$840.00" },
+          { label: "Total cobrado", value: "$1,680.00", flag: true },
+        ],
+        notification: {
+          app: "Pedidos a domicilio",
+          title: "Sofía M. · Tel. 777-019-4821",
+          body: "Pedido #4815: ¿ya salió mi pedido? (sin relación con esta venta)",
+        },
+      },
     },
   },
   {
@@ -180,6 +275,61 @@ const briefs: Omit<Dossier, "questions">[] = [
       charges: ["18:20 · COPIA DE RESPALDO", "19:20 · RELOJ LOCAL DE CAJA"],
       thirdPartyAlert:
         "DESFASE OBSERVADO: 60 MIN. Se registró una pérdida de corriente.",
+      window: "Visor de bitácoras · Caja 02",
+      app: {
+        kind: "log",
+        panes: [
+          {
+            title: "Copia de respaldo",
+            file: "respaldo_caja02.log",
+            lines: [
+              {
+                time: "18:12:04",
+                level: "info",
+                text: "Sesión iniciada · ines.s",
+              },
+              { time: "18:16:40", level: "info", text: "Venta · folio #4819" },
+              {
+                time: "18:20:11",
+                level: "info",
+                text: "Venta · folio #4821",
+                highlight: true,
+              },
+              {
+                time: "18:20:13",
+                level: "error",
+                text: "Corte de energía · la copia se detiene",
+              },
+            ],
+          },
+          {
+            title: "Reloj local de la caja",
+            file: "caja02_local.log",
+            lines: [
+              {
+                time: "19:12:04",
+                level: "info",
+                text: "Sesión iniciada · ines.s",
+              },
+              { time: "19:16:40", level: "info", text: "Venta · folio #4819" },
+              {
+                time: "19:20:11",
+                level: "warn",
+                text: "Venta · folio #4821",
+                highlight: true,
+              },
+              {
+                time: "19:20:13",
+                level: "error",
+                text: "Pérdida de corriente · reinicio",
+              },
+            ],
+          },
+        ],
+        link: "Mismo folio · +60 min",
+        status:
+          "Desfase observado: 60 min entre la copia y el reloj de la caja. Se registró una pérdida de corriente.",
+      },
     },
   },
   {
@@ -201,6 +351,21 @@ const briefs: Omit<Dossier, "questions">[] = [
       ],
       thirdPartyAlert:
         "El promedio agrupa dos tipos de recibos con resultados distintos.",
+      window: "Panel del filtro de reembolsos",
+      app: {
+        kind: "dashboard",
+        title: "Filtro de reembolsos · Validación",
+        kpi: {
+          value: "90 %",
+          label: "Aciertos globales",
+          caption: "Lo que verá el siguiente turno",
+        },
+        rows: [
+          { label: "Comprobantes impresos válidos", rejected: 2, total: 100 },
+          { label: "Comprobantes manuscritos válidos", rejected: 8, total: 20 },
+        ],
+        note: "El promedio agrupa dos tipos de recibos con resultados distintos.",
+      },
     },
   },
 ];
