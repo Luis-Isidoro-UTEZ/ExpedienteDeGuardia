@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { setDiagnostic } from "../game/diagnostics";
 import type { Evidence } from "../game/types";
 import type { FocusedTarget } from "../three/interaction";
 import type {
@@ -43,6 +44,8 @@ interface Props {
   onUserGesture?: () => void;
   propNouns?: Record<string, string>;
   onProp?: (id: string) => void;
+  /** Modo diagnóstico de Ajustes: muestra triángulos y llamadas de dibujo. */
+  diagnostics?: boolean;
 }
 
 export default function InspectionRoom({
@@ -73,6 +76,7 @@ export default function InspectionRoom({
   onReturnToConversation,
   onSceneReadyChange,
   onUserGesture,
+  diagnostics = false,
   propNouns,
   onProp,
 }: Props) {
@@ -264,6 +268,10 @@ export default function InspectionRoom({
           onMetrics: (nextMetrics) => {
             if (!mounted) return;
             setMetrics(nextMetrics);
+            setDiagnostic(
+              "Sala 3D",
+              `${nextMetrics.triangles} triángulos · ${nextMetrics.calls} llamadas de dibujo`,
+            );
           },
         });
         instance.setActive(activeRef.current, !sceneLoaded);
@@ -678,7 +686,7 @@ export default function InspectionRoom({
                   ? "Mueve el ratón para mirar · Clic para interactuar · Esc para pausar"
                   : "Clic para mover la cámara · Esc para pausar"}
               </span>
-              {metrics && (
+              {diagnostics && metrics && (
                 <span class="dock-metrics">
                   {metrics.triangles.toLocaleString("es-MX")} triángulos ·{" "}
                   {metrics.calls} llamadas de dibujo

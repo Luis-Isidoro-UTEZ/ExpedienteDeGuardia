@@ -10,6 +10,8 @@ export interface ShiftPreferences {
   sfxVolume: number;
   /** Saltar también líneas que aún no se han leído. */
   skipUnread: boolean;
+  /** Muestra métricas de la sala 3D y el botón para reportar fallos. */
+  diagnostics: boolean;
 }
 
 export const DEFAULT_PREFERENCES: ShiftPreferences = {
@@ -19,6 +21,7 @@ export const DEFAULT_PREFERENCES: ShiftPreferences = {
   musicVolume: 75,
   sfxVolume: 85,
   skipUnread: false,
+  diagnostics: false,
 };
 
 const STORAGE_KEY = "expediente_shift_prefs_v1";
@@ -78,6 +81,7 @@ export function loadShiftPreferences(): ShiftPreferences {
       musicVolume: clampPercent(parsed.musicVolume, fallback.musicVolume),
       sfxVolume: clampPercent(parsed.sfxVolume, fallback.sfxVolume),
       skipUnread: parsed.skipUnread === true,
+      diagnostics: parsed.diagnostics === true,
     };
   } catch {
     return fallback;
@@ -100,6 +104,7 @@ export function saveShiftPreferences(
     ),
     sfxVolume: clampPercent(prefs.sfxVolume, DEFAULT_PREFERENCES.sfxVolume),
     skipUnread: prefs.skipUnread === true,
+    diagnostics: prefs.diagnostics === true,
   };
 
   saveAudioPrefs({

@@ -50,6 +50,17 @@ Propuesta para el equipo titular: MIT para código propio y CC BY-NC 4.0 para gu
 - **Entrega a la docente.** Para una demostración de cinco minutos, usar `/demo/`. Desde el menú, `/preguntas/` permite consultar las 40 fichas por unidad.
 - **Higiene del repositorio y entorno local.** Mantener fuera de Git y de `public/` las referencias visuales y PDF de `docs/` (`docs/referencias/` y los PDF originales), conservando sus equivalentes legibles en Markdown (`docs/*.md`), usando `git add` con rutas explícitas. En Windows local, usar `ASTRO_TELEMETRY_DISABLED=1`, los binarios de `.\node_modules\.bin\` si `pnpm` no está en `PATH` y `git push -4` si falla IPv6. `.claude/launch.json` arranca el servidor de desarrollo en el puerto 4321.
 
+### Relevo del 7 de diciembre de 2026 · Fase 12 · Paso a producción
+
+**Retomar aquí.** El estudiante aprobó la Fase 11 y pidió pasar a producción revisando qué elementos de desarrollo no deben verse en la versión final. `feat/primera-decision` se fusionó en `main` (producción: https://expediente-de-guardia.vercel.app).
+
+- **Auditoría.** El único resto visible de desarrollo era el contador «triángulos · llamadas de dibujo» de la sala 3D. Sin `console.log`, `debugger` ni textos de prueba en `src/`.
+- **Modo diagnóstico** (`ShiftPreferences.diagnostics`, apagado por omisión). En Ajustes, «Diagnóstico: Apagado / Encendido». Encendido muestra el contador de la sala y el botón «Reportar un fallo».
+- **Reporte de fallos** (`src/game/diagnostics.ts`). `startErrorLog` anota en memoria los últimos 5 errores de la página; `setDiagnostic` guarda el comando del guion, el modo y las métricas 3D. «Reportar un fallo» abre `issues/new` del repositorio público con título, etiqueta `bug` y un cuerpo con versión (`__BUILD_ID__`, el commit de Vercel definido en `astro.config.mjs`), página, navegador, pantalla, GPU, contexto y errores. No envía nada por sí mismo ni incluye partidas o respuestas. `/privacidad/` y `/reglas/` lo explican.
+- **Correcciones encontradas al probar.** La tarjeta de Ajustes no se desplazaba en pantallas bajas y «Guardar y volver» quedaba fuera de alcance: ahora tiene `max-height` y `overflow-y: auto`. La demostración ya no abre con «Segundo turno».
+- **Comprobado.** Biome, `tsc`, `astro check`, presupuesto y build (51 páginas, `/preguntas/` sin scripts). En el navegador: contador oculto por omisión, visible con diagnóstico, URL del issue generada con los datos esperados.
+- **Próximos pasos.** Revisar las fichas de `/preguntas/` con hechos reescritos en la Fase 11; aprobar las 39 fichas pendientes; considerar una plantilla de issue en `.github/ISSUE_TEMPLATE/`.
+
 ### Relevo del 7 de diciembre de 2026 · Fase 11 · Coherencia de la historia
 
 **Retomar aquí.** El estudiante jugó la campaña y señaló que la vecina llamaba a soporte por un trámite municipal sin que la escena dijera por qué. Se auditó todo el guion (skills `story-skills:revision-continuity` y `no-ai-slop`) y se corrigieron las incoherencias de premisa, reparto, cronología y causalidad. Sigue sin fusionarse en `main`.

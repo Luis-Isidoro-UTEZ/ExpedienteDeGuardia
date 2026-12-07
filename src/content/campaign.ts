@@ -426,5 +426,7 @@ export const campaign = briefs.map((brief): Dossier => {
 
 export const demoDossier: Dossier = {
   ...campaign[1],
+  // La demostración es un solo expediente: no hay «segundo turno».
+  opening: campaign[1].opening.replace(/^Segundo turno\. /, ""),
   questions: [campaign[1].questions[0]],
 };

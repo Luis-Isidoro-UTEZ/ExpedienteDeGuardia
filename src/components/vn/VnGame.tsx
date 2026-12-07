@@ -8,6 +8,7 @@ import {
 } from "preact/hooks";
 import { channelFor, type Dossier, speakerFor } from "../../content/campaign";
 import { curiosities } from "../../content/curiosities";
+import { setDiagnostic, startErrorLog } from "../../game/diagnostics";
 import type { MusicMood } from "../../game/music";
 import type { ShiftPreferences } from "../../game/preferences";
 import type { SoundEffect } from "../../game/sound";
@@ -101,6 +102,13 @@ export default function VnGame({
       : settle(script, initialState()).state,
   );
   const [overlay, setOverlay] = useState<Overlay>(null);
+
+  // Contexto para los reportes de fallos; se queda en memoria.
+  useEffect(() => startErrorLog(), []);
+  useEffect(() => {
+    setDiagnostic("Comando", vn.cursor);
+    setDiagnostic("Modo", demo ? "demostración" : "campaña");
+  }, [vn.cursor, demo]);
   const [hideUi, setHideUi] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const [textMode, setTextMode] = useState(false);
@@ -682,6 +690,7 @@ export default function VnGame({
             onUserGesture={unlockAudio}
             propNouns={propNouns}
             onProp={onProp}
+            diagnostics={preferences.diagnostics}
           />
           {curioNote && roomVisible && !overlay && (
             <aside key={curioNote.key} class="vn-curio" role="status">

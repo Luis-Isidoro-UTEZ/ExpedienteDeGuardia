@@ -2699,6 +2699,10 @@ button:disabled {
 
 .prefs-card {
   width: min(100%, 56rem);
+  /* En pantallas bajas la tarjeta se desplaza para que el botón quede al alcance. */
+  max-height: calc(100dvh - 2 * clamp(0.85rem, 3vw, 2rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
   gap: 1.15rem;
   padding: clamp(1.1rem, 2.6vw, 1.85rem);
@@ -2794,6 +2798,11 @@ button:disabled {
   background: var(--amber-lamp);
   border-color: var(--amber-lamp);
   color: var(--navy-deep);
+}
+
+.prefs-report {
+  justify-self: start;
+  text-decoration: none;
 }
 
 .prefs-slider {

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "preact/hooks";
+import { issueUrl } from "../game/diagnostics";
 import { charDelayMs, type ShiftPreferences } from "../game/preferences";
 import type { SoundEffect } from "../game/sound";
 
@@ -319,6 +320,64 @@ export default function PreferencesModal({
               </button>
             </fieldset>
           </div>
+          <div class="prefs-row">
+            <span class="prefs-label">Diagnóstico</span>
+            <fieldset class="prefs-segmented">
+              <legend class="sr-only">Modo diagnóstico</legend>
+              <button
+                type="button"
+                class={`prefs-seg-btn ${preferences.diagnostics ? "" : "is-active"}`}
+                aria-pressed={!preferences.diagnostics}
+                onFocus={() =>
+                  setNote(
+                    "Sin diagnóstico la pantalla solo muestra lo que necesitas para jugar.",
+                  )
+                }
+                onClick={() => {
+                  onSound?.("click");
+                  onChange({ ...preferences, diagnostics: false });
+                }}
+              >
+                Apagado
+              </button>
+              <button
+                type="button"
+                class={`prefs-seg-btn ${preferences.diagnostics ? "is-active" : ""}`}
+                aria-pressed={preferences.diagnostics}
+                onFocus={() =>
+                  setNote(
+                    "Muestra el rendimiento de la sala 3D y permite reportar un fallo en GitHub. El reporte solo se publica si tú lo envías.",
+                  )
+                }
+                onClick={() => {
+                  onSound?.("click");
+                  onChange({ ...preferences, diagnostics: true });
+                }}
+              >
+                Encendido
+              </button>
+            </fieldset>
+          </div>
+          {preferences.diagnostics && (
+            <div class="prefs-row">
+              <span class="prefs-label">Reportar</span>
+              <button
+                type="button"
+                class="prefs-seg-btn prefs-report"
+                onFocus={() =>
+                  setNote(
+                    "Abre un issue nuevo en GitHub con datos técnicos (versión, navegador, pantalla, gráficos y errores recientes). No incluye tus partidas ni tus respuestas. Revisa el texto antes de enviarlo.",
+                  )
+                }
+                onClick={() => {
+                  onSound?.("click");
+                  window.open(issueUrl(), "_blank", "noopener,noreferrer");
+                }}
+              >
+                Reportar un fallo ↗
+              </button>
+            </div>
+          )}
         </div>
 
         <aside class="prefs-aside">
