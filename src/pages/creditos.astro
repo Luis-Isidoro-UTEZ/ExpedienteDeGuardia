@@ -30,10 +30,12 @@ function parseLink(cell: string) {
     : { text: cell, href: undefined };
 }
 
+const stripTicks = (value: string) => value.split("\x60").join("");
+
 const originalArt = parseSectionTable("Arte original del proyecto").map(
   ([name, file, author, license, notes]) => ({
     name,
-    file: parseLink(file).text,
+    file: stripTicks(parseLink(file).text),
     author,
     license,
     notes,
@@ -43,7 +45,7 @@ const originalArt = parseSectionTable("Arte original del proyecto").map(
 const thirdParty = parseSectionTable("Recursos de terceros en `public/`").map(
   ([name, files, author, source, license, changes]) => ({
     name,
-    files: files.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"),
+    files: stripTicks(files.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")),
     author,
     source: parseLink(source),
     license: parseLink(license),

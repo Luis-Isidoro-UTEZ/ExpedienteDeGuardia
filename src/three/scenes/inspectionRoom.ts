@@ -1053,7 +1053,7 @@ export function mountInspectionRoom(
     initialMuted: options.initialMuted,
   });
 
-  const terminalZoomPosition = new THREE.Vector3(0.035, 1.115, 0.445);
+  const terminalZoomPosition = new THREE.Vector3(0.035, 1.085, 0.49);
   const dossierZoomPosition = new THREE.Vector3(-0.36, 1.18, 0.62);
 
   let lastFocusedId: string | null = null;
@@ -1068,7 +1068,7 @@ export function mountInspectionRoom(
       [primaryEvidence.id]: {
         position: terminalZoomPosition,
         yaw: -0.04,
-        pitch: -0.01,
+        pitch: -0.075,
       },
       [dossierMeta.id]: {
         position: dossierZoomPosition,
@@ -1154,7 +1154,7 @@ export function mountInspectionRoom(
     camera.aspect = width / height;
     const narrow = THREE.MathUtils.clamp((0.9 - camera.aspect) / 0.45, 0, 1);
     camera.fov = 44 + 21 * narrow;
-    terminalZoomPosition.z = 0.445 + 0.23 * narrow;
+    terminalZoomPosition.z = 0.49 + 0.23 * narrow;
     camera.updateProjectionMatrix();
   };
   const observer = new ResizeObserver(resize);
