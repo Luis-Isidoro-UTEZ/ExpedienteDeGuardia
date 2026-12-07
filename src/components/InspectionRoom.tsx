@@ -26,7 +26,7 @@ interface Props {
   muted: boolean;
   textMode: boolean;
   centerRequest: number;
-  lockRequest: number;
+  onRegisterLock?: (fn: (() => void) | null) => void;
   onCloseTextMode: () => void;
   onOpenPause: () => void;
   onInspect: (id: string) => void;
@@ -52,7 +52,7 @@ export default function InspectionRoom({
   muted,
   textMode,
   centerRequest,
-  lockRequest,
+  onRegisterLock,
   onCloseTextMode,
   onOpenPause,
   onInspect,
@@ -75,6 +75,7 @@ export default function InspectionRoom({
     onOpenPause,
     onSceneReadyChange,
     onUserGesture,
+    onRegisterLock,
   });
   callbacksRef.current = {
     onAttendVentanilla,
@@ -82,6 +83,7 @@ export default function InspectionRoom({
     onOpenPause,
     onSceneReadyChange,
     onUserGesture,
+    onRegisterLock,
   };
   activeRef.current = active && !paused && !textMode;
 
@@ -211,12 +213,16 @@ export default function InspectionRoom({
         });
         instance.setActive(activeRef.current);
         controller.current = instance;
+        callbacksRef.current.onRegisterLock?.(() =>
+          instance.requestPointerLock(),
+        );
         setReady(true);
       })
       .catch(() => fail());
 
     return () => {
       mounted = false;
+      callbacksRef.current.onRegisterLock?.(null);
       element.removeEventListener("webglcontextlost", fail);
       controller.current?.dispose();
       controller.current = null;
@@ -277,12 +283,6 @@ export default function InspectionRoom({
   }, [centerRequest, ready]);
 
   useEffect(() => {
-    if (lockRequest > 0 && ready && active && sceneLoaded && !paused) {
-      controller.current?.requestPointerLock();
-    }
-  }, [lockRequest, ready, active, sceneLoaded, paused]);
-
-  useEffect(() => {
     if (!active || paused || !sceneLoaded) return;
     if (textMode || failed) fallback.current?.focus();
     else if (ready) canvas.current?.focus();
@@ -311,14 +311,16 @@ export default function InspectionRoom({
   const isAmberTarget =
     focused && (focused.kind === "ventanilla" || focused.kind === "dossier");
 
+  const showLockPrompt = showReticle && !pointerLocked;
+
   return (
     <>
       <canvas
-        class={`room-canvas ${showReticle ? "is-fps-active" : ""}`}
+        class={`room-canvas ${showReticle && pointerLocked ? "is-fps-active" : ""}`}
         ref={canvas}
         tabIndex={showExplorationLayer && !paused && ready ? 0 : -1}
         aria-hidden={!active || failed}
-        aria-label="Sala de guardia en 3D. Haz clic para fijar la vista al centro y mueve el ratón para mirar la ventanilla, la terminal o el intercomunicador; pulsa Escape para pausar y liberar el puntero."
+        aria-label="Sala de guardia en 3D. Haz clic para bloquear el ratón al centro y mirar la ventanilla, la terminal o el intercomunicador; pulsa Escape para pausar y liberar el puntero."
         onPointerDown={() => onUserGesture?.()}
       />
 
@@ -419,8 +421,25 @@ export default function InspectionRoom({
             </aside>
           )}
 
+          {/* Invitación clara de un clic para activar Pointer Lock real en 3D */}
+          {showLockPrompt && (
+            <button
+              type="button"
+              class="fps-lock-prompt"
+              onClick={() => {
+                onUserGesture?.();
+                controller.current?.requestPointerLock();
+              }}
+            >
+              <span class="fps-lock-icon" aria-hidden="true">
+                ◎
+              </span>
+              <span>Clic para fijar el ratón y explorar la sala 3D</span>
+            </button>
+          )}
+
           {/* Retícula central mínima reactiva (Ref. A) */}
-          {showReticle && (
+          {showReticle && pointerLocked && (
             <div
               class={`reticle ${focused ? "is-locked" : ""} ${
                 isAmberTarget ? "is-amber" : ""
@@ -430,7 +449,7 @@ export default function InspectionRoom({
           )}
 
           {/* Tooltip contextual bicolor flotante sobre el objeto enfocado (Ref. B) */}
-          {showReticle && focused && (
+          {showReticle && pointerLocked && focused && (
             <div
               class="inspect-tooltip"
               style={{
@@ -493,6 +512,7 @@ export default function InspectionRoom({
                   onClick={() => {
                     setFound(false);
                     controller.current?.centerView();
+                    controller.current?.requestPointerLock();
                   }}
                 >
                   Seguir mirando
@@ -530,6 +550,7 @@ export default function InspectionRoom({
                   onClick={() => {
                     setDossierPeek(false);
                     controller.current?.centerView();
+                    controller.current?.requestPointerLock();
                   }}
                 >
                   Seguir mirando

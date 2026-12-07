@@ -2408,6 +2408,45 @@ button:disabled {
   animation: toastSlideIn 160ms ease-out both;
 }
 
+.fps-lock-prompt {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.72rem 1.25rem;
+  border-radius: 3px;
+  border: 2px solid var(--amber-lamp);
+  background: rgba(15, 23, 42, 0.9);
+  color: var(--bone-white);
+  font: 700 0.88rem / 1.2 var(--font-mono);
+  letter-spacing: 0.03em;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.fps-lock-prompt:hover,
+.fps-lock-prompt:focus-visible {
+  background: var(--amber-lamp);
+  border-color: var(--amber-lamp);
+  color: var(--navy-deep);
+  transform: translate(-50%, -50%) scale(1.02);
+}
+
+.fps-lock-icon {
+  font-size: 1.15rem;
+  color: var(--amber-lamp);
+}
+
+.fps-lock-prompt:hover .fps-lock-icon,
+.fps-lock-prompt:focus-visible .fps-lock-icon {
+  color: var(--navy-deep);
+}
+
 /* Escena 2D de llamada por intercomunicador con auricular en mano */
 .vn-call-layout {
   position: absolute;

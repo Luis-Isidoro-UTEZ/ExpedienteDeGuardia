@@ -203,10 +203,10 @@ function createClockTexture(time: string): THREE.CanvasTexture {
     ctx.arc(128, 128, 8, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#1E293B";
-    ctx.font = "bold 22px ui-monospace, monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(time, 128, 180);
+    ctx.fillStyle = "#FEF3C7";
+    ctx.beginPath();
+    ctx.arc(128, 128, 3, 0, Math.PI * 2);
+    ctx.fill();
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;

@@ -54,7 +54,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
   const [textMode, setTextMode] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
   const [centerRequest, setCenterRequest] = useState(0);
-  const [lockRequest, setLockRequest] = useState(0);
+  const lockRoomRef = useRef<(() => void) | null>(null);
 
   // Control diegético 3D ↔ 2D: al iniciar cada expediente el jugador está en la sala 3D
   // y atiende la ventanilla o el intercomunicador según la escena para pasar al escenario 2D.
@@ -237,6 +237,9 @@ export default function GameApp({ dossiers, demo = false }: Props) {
 
   const handleOpen = () => {
     playSound(question.evidence ? "click" : "dialogue");
+    if (question.evidence) {
+      lockRoomRef.current?.();
+    }
     dispatch({ type: "open" });
   };
 
@@ -301,7 +304,9 @@ export default function GameApp({ dossiers, demo = false }: Props) {
           muted={sfxMuted}
           textMode={textMode}
           centerRequest={centerRequest}
-          lockRequest={lockRequest}
+          onRegisterLock={(fn) => {
+            lockRoomRef.current = fn;
+          }}
           onCloseTextMode={() => setTextMode(false)}
           onOpenPause={() => {
             playSound("pause");
@@ -379,7 +384,10 @@ export default function GameApp({ dossiers, demo = false }: Props) {
                 question={question}
                 opening={turn.questionIndex === 0 ? dossier.opening : undefined}
                 onStart={handleOpen}
-                onOpenRoom={() => setFreeRoamRoom(true)}
+                onOpenRoom={() => {
+                  lockRoomRef.current?.();
+                  setFreeRoamRoom(true);
+                }}
                 onOpenPause={() => {
                   playSound("pause");
                   setPauseOpen(true);
@@ -406,7 +414,10 @@ export default function GameApp({ dossiers, demo = false }: Props) {
                 }
                 onOpenRoom={
                   turn.progress.step === "decision"
-                    ? () => setFreeRoamRoom(true)
+                    ? () => {
+                        lockRoomRef.current?.();
+                        setFreeRoamRoom(true);
+                      }
                     : undefined
                 }
                 onOpenPause={() => {
@@ -565,7 +576,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
           playSound("click");
           setPauseOpen(false);
           if (showRoom3D && !textMode) {
-            setLockRequest((n) => n + 1);
+            lockRoomRef.current?.();
           }
         }}
         onToggleMusic={() => {
@@ -582,6 +593,7 @@ export default function GameApp({ dossiers, demo = false }: Props) {
           if (showRoom3D) {
             enterConversationFromRoom();
           } else {
+            lockRoomRef.current?.();
             setFreeRoamRoom(true);
           }
         }}

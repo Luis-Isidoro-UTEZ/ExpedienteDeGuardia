@@ -191,8 +191,7 @@ export function createCameraController(
   };
 
   const requestPointerLock = (): void => {
-    if (!isActive || targetZoom > 0.5 || typeof document === "undefined")
-      return;
+    if (typeof document === "undefined") return;
     if (document.pointerLockElement === canvas) return;
     if (typeof canvas.requestPointerLock !== "function") return;
     try {
@@ -206,13 +205,17 @@ export function createCameraController(
         });
       }
     } catch {
-      // Respaldo suave de cámara libre si pointer lock no está permitido.
+      // Respaldo seguro si pointer lock no está permitido.
     }
   };
 
   const updateCursor = (): void => {
     if (!isActive || targetZoom > 0.5) {
       canvas.style.cursor = "default";
+      return;
+    }
+    if (pointerLocked) {
+      canvas.style.cursor = "none";
       return;
     }
     if (
@@ -222,8 +225,8 @@ export function createCameraController(
     ) {
       canvas.style.cursor = "grabbing";
     } else {
-      // Ocultar el cursor del sistema en 3D; la retícula central marca la vista y selección.
-      canvas.style.cursor = "none";
+      // Cursor visible hasta que Pointer Lock fije realmente el puntero al centro.
+      canvas.style.cursor = "pointer";
     }
   };
 
@@ -410,34 +413,6 @@ export function createCameraController(
     updateCursor();
   };
 
-  const applyHoverMouseLook = (clientX: number, clientY: number): void => {
-    if (targetZoom > 0.5) return;
-    const bounds = canvas.getBoundingClientRect();
-    if (bounds.width <= 0 || bounds.height <= 0) return;
-    const nx = clampAngle(
-      ((clientX - bounds.left) / bounds.width) * 2 - 1,
-      -1,
-      1,
-    );
-    const ny = clampAngle(
-      ((clientY - bounds.top) / bounds.height) * 2 - 1,
-      -1,
-      1,
-    );
-    // Curva suave: estable en el centro para apuntar con precisión, amplio giro en los bordes.
-    const curvedX = Math.sign(nx) * Math.abs(nx) ** 1.15;
-    targetYaw = clampAngle(
-      -curvedX * 1.08,
-      CAMERA_LIMITS.minYaw,
-      CAMERA_LIMITS.maxYaw,
-    );
-    targetPitch = clampAngle(
-      defaultPitch - ny * 0.21,
-      CAMERA_LIMITS.minPitch,
-      CAMERA_LIMITS.maxPitch,
-    );
-  };
-
   const onPointerMove = (event: PointerEvent): void => {
     if (!isActive) return;
     pointerInside = true;
@@ -471,17 +446,12 @@ export function createCameraController(
       return;
     }
 
-    // Si el ratón está bloqueado al centro (Pointer Lock), `onMouseMoveLocked` gestiona la rotación.
+    // En escritorio la rotación usa Pointer Lock real (onMouseMoveLocked) para que el cursor jamás salga del navegador.
     if (pointerLocked) {
       return;
     }
 
-    // Respaldo fluido en escritorio antes de bloquear el puntero.
-    if (event.pointerType === "mouse") {
-      applyHoverMouseLook(event.clientX, event.clientY);
-    }
-
-    setFocused(hitTestNdc(0, 0) ?? hitTestClient(event.clientX, event.clientY));
+    setFocused(hitTestNdc(0, 0));
   };
 
   const finishPointer = (event: PointerEvent): void => {
@@ -514,18 +484,19 @@ export function createCameraController(
     }
     onUserGesture?.();
 
+    // En escritorio, si aún no está activo Pointer Lock, este clic bloquea realmente el puntero al centro.
+    if (!pointerLocked && activePointerType === "mouse" && targetZoom < 0.5) {
+      requestPointerLock();
+      return;
+    }
+
     const found = pointerLocked
       ? hitTestNdc(0, 0)
-      : (hitTestNdc(0, 0) ?? hitTestClient(event.clientX, event.clientY));
+      : (hitTestClient(event.clientX, event.clientY) ?? hitTestNdc(0, 0));
 
     if (found) {
       zoomToTarget(found.meta.id);
       onSelect(found.meta);
-      return;
-    }
-
-    if (!pointerLocked && targetZoom < 0.5) {
-      requestPointerLock();
     }
   };
 
@@ -619,9 +590,9 @@ export function createCameraController(
     if (isActive && activePointerId === null && targetZoom < 0.5) {
       const found = pointerLocked
         ? hitTestNdc(0, 0)
-        : pointerInside
-          ? (hitTestNdc(0, 0) ??
-            hitTestClient(lastPointerClientX, lastPointerClientY))
+        : pointerInside && activePointerType !== "mouse"
+          ? (hitTestClient(lastPointerClientX, lastPointerClientY) ??
+            hitTestNdc(0, 0))
           : hitTestNdc(0, 0);
       setFocused(found);
     } else if (focusedId) {
